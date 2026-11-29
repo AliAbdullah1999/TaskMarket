@@ -5,15 +5,60 @@ import { cache } from "react";
 import type { UserType } from "@prisma/client";
 import { prisma } from "./db";
 import { secretKey } from "./secrets";
+import { adminNeedsTwoFactorSetup } from "./two-factor-policy";
 
 const SESSION_COOKIE = "tm_session";
 const SESSION_DAYS = 14;
+/** Holds a password-verified sign-in while the member enters their two-step code. It is NOT a session. */
+const PENDING_COOKIE = "tm_signin";
+const PENDING_MINUTES = 10;
 
 /** v is the user's sessionVersion when the session was issued; a mismatch means it was revoked. */
 type SessionPayload = { uid: string; exp: number; v?: number };
 
 function sign(data: string) {
   return createHmac("sha256", secretKey("SESSION_SECRET")).update(data).digest("base64url");
+}
+
+/** Signed with a different input than sessions, so one kind of token can never be passed off as the other. */
+function signPending(data: string) {
+  return createHmac("sha256", secretKey("SESSION_SECRET")).update(`pending-sign-in:${data}`).digest("base64url");
+}
+
+type PendingSignIn = { uid: string; exp: number; next: string };
+
+/** After a correct password on an account with two-step sign-in: remember who is signing in, briefly. */
+export async function createPendingSignIn(userId: string, next: string) {
+  const expires = new Date(Date.now() + PENDING_MINUTES * 60 * 1000);
+  const data = Buffer.from(JSON.stringify({ uid: userId, exp: expires.getTime(), next } satisfies PendingSignIn)).toString("base64url");
+  const cookieStore = await cookies();
+  cookieStore.set(PENDING_COOKIE, `${data}.${signPending(data)}`, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    expires,
+  });
+}
+
+export async function readPendingSignIn(): Promise<PendingSignIn | null> {
+  const cookieStore = await cookies();
+  const [data, signature] = (cookieStore.get(PENDING_COOKIE)?.value ?? "").split(".");
+  if (!data || !signature) return null;
+  const expected = Buffer.from(signPending(data));
+  const given = Buffer.from(signature);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(data, "base64url").toString("utf8")) as PendingSignIn;
+    return typeof payload.uid === "string" && payload.exp > Date.now() ? payload : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPendingSignIn() {
+  const cookieStore = await cookies();
+  cookieStore.delete(PENDING_COOKIE);
 }
 
 function encodeSession(payload: SessionPayload) {
@@ -71,6 +116,7 @@ export const getCurrentUser = cache(async () => {
       status: true,
       sessionVersion: true,
       emailVerifiedAt: true,
+      totpEnabledAt: true,
     },
   });
   if (!user || user.status === "SUSPENDED" || user.status === "BANNED") return null;
@@ -86,5 +132,7 @@ export async function requireUser(roles?: UserType[]) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (roles && !roles.includes(user.userType)) redirect("/dashboard");
+  // With REQUIRE_ADMIN_TWO_FACTOR=true, the admin console stays closed until two-step sign-in is set up.
+  if (roles?.includes("ADMIN") && adminNeedsTwoFactorSetup(user)) redirect("/account?two-step=required");
   return user;
 }

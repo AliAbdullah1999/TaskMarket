@@ -3,9 +3,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { updateCandidateProfile, updateEmployerProfile } from "@/app/actions/profiles";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { CvUpload } from "@/components/cv-upload";
 import { Avatar, Badge, Card, Field, Notice, PageHeader, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { formatDate } from "@/lib/format";
+import { formatFileSize, getCvSummary } from "@/lib/services/cv";
 
 export const metadata: Metadata = { title: "Profile" };
 
@@ -16,12 +19,13 @@ export default async function ProfilePage(props: PageProps<"/profile">) {
   if (user.userType !== "CANDIDATE" && user.userType !== "EMPLOYER") redirect("/dashboard");
 
   if (user.userType === "CANDIDATE") {
-    const profile = await prisma.candidateProfile.findUnique({ where: { userId: user.id } });
+    const [profile, cv] = await Promise.all([prisma.candidateProfile.findUnique({ where: { userId: user.id } }), getCvSummary(user.id)]);
     return (
       <main className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
         <PageHeader eyebrow="Candidate profile" title="Tell employers about yourself" description="Keep your profile current so hiring teams can understand your experience and skills." />
         {welcome ? <Notice tone="success" title="Welcome to Connect HR!" className="mb-6">Your account is ready. Add your headline and skills, then browse open jobs. Your profile stays private until you choose to share it.</Notice> : null}
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="min-w-0 space-y-6">
           <ActionForm action={updateCandidateProfile} className="space-y-6 rounded-[24px] border border-[#e7eae5] bg-white p-6 shadow-[0_8px_28px_rgba(23,35,31,0.045)] sm:p-8">
             <Field label="Professional headline" hint="For example: Product designer with 5 years of fintech experience">
               <input name="headline" maxLength={120} defaultValue={profile?.headline ?? ""} className={inputClass} />
@@ -41,6 +45,14 @@ export default async function ProfilePage(props: PageProps<"/profile">) {
             </label>
             <div className="flex justify-end"><SubmitButton>Save candidate profile</SubmitButton></div>
           </ActionForm>
+          <Card id="cv" className="sm:p-8">
+            <h2 className="text-lg font-bold text-slate-950">Your CV</h2>
+            <p className="mb-4 mt-2 text-sm leading-6 text-slate-600">
+              Add your CV once and include it when you apply. Only employers you apply to can download it, and only if you tick “Include my CV” on that application. It is never shown in employer search.
+            </p>
+            <CvUpload cv={cv ? { fileName: cv.fileName, size: formatFileSize(cv.sizeBytes), uploaded: formatDate(cv.updatedAt) } : null} />
+          </Card>
+          </div>
           <aside className="space-y-4 xl:sticky xl:top-24">
             <Card className="p-5">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">Profile preview</p>

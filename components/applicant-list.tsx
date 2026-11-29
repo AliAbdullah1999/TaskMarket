@@ -15,6 +15,7 @@ export const APPLICANT_SELECT = {
   id: true,
   status: true,
   coverLetter: true,
+  cvShared: true,
   createdAt: true,
   updatedAt: true,
   job: { select: { id: true, title: true } },
@@ -23,6 +24,8 @@ export const APPLICANT_SELECT = {
       fullName: true,
       email: true,
       city: true,
+      // Only whether a CV exists and its name. The file is served by /applications/[id]/cv.
+      candidateCv: { select: { fileName: true } },
       candidateProfile: { select: { headline: true, summary: true, skills: true, experienceYears: true } },
     },
   },
@@ -54,6 +57,11 @@ export function ApplicantList({ applications, showJob = false }: { applications:
               <p className="mt-1 text-xs text-slate-600">
                 Contact: <a href={`mailto:${application.candidate.email}`} className="font-medium text-emerald-800 hover:underline">{application.candidate.email}</a>
               </p>
+              {application.cvShared && application.candidate.candidateCv && application.status !== "WITHDRAWN" ? (
+                <p className="mt-1 text-xs text-slate-600">
+                  CV: <a href={`/applications/${application.id}/cv`} className="font-medium text-emerald-800 hover:underline">Download {application.candidate.candidateCv.fileName}</a>
+                </p>
+              ) : null}
               {profile?.summary || profile?.skills.length || application.coverLetter ? (
                 <details className="mt-3 text-sm text-slate-700">
                   <summary className="inline-flex min-h-9 cursor-pointer items-center font-semibold text-emerald-800">View application details</summary>

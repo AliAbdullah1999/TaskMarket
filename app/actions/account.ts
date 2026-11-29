@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { type ActionState, fail, runAction, text } from "@/lib/action-state";
 import { createSession, destroySession, getCurrentUser } from "@/lib/auth";
 import { changePassword, deleteAccount, signOutEverywhere, updateAccountDetails } from "@/lib/services/accounts";
+import { cancelTwoFactorSetup, confirmTwoFactorSetup, disableTwoFactor, startTwoFactorSetup } from "@/lib/services/two-factor";
 
 export async function updateAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction(async () => {
@@ -28,6 +29,38 @@ export async function updatePassword(_prev: ActionState, formData: FormData): Pr
     if (user) await createSession(user.id, sessionVersion);
     return "Password updated. You have been signed out on all other devices.";
   });
+}
+
+export async function startTwoStep(): Promise<ActionState> {
+  return runAction(async () => {
+    await startTwoFactorSetup(await getCurrentUser());
+    revalidatePath("/account");
+  });
+}
+
+export async function cancelTwoStep(): Promise<ActionState> {
+  return runAction(async () => {
+    await cancelTwoFactorSetup(await getCurrentUser());
+    revalidatePath("/account");
+  });
+}
+
+export async function confirmTwoStep(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await runAction(async () => {
+    await confirmTwoFactorSetup(await getCurrentUser(), text(formData, "code"));
+    revalidatePath("/", "layout");
+  });
+  if (result?.error) return result;
+  redirect("/account?two-step=on");
+}
+
+export async function disableTwoStep(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await runAction(async () => {
+    await disableTwoFactor(await getCurrentUser(), { password: text(formData, "password") });
+    revalidatePath("/", "layout");
+  });
+  if (result?.error) return result;
+  redirect("/account?two-step=off");
 }
 
 export async function signOutAllDevices(): Promise<ActionState> {

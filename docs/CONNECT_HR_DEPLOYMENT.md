@@ -81,6 +81,12 @@ All changes are additive:
 
 ### What the MVP completion migration changes
 
+`20261130000000_cv_and_job_alerts` and `20261130010000_online_payments` are additive: three new tables (`CandidateCv`, `JobAlert`, `Payment`), one enum and one defaulted column (`JobApplication.cvShared`). **Apply them before deploying the code that goes with them.** CV files (PDF, up to 2 MB each) are stored in the database, so include them when sizing the database and its backups; 1,000 CVs is at most 2 GB and usually far less. Job alert emails are sent by the daily maintenance job, so they need `CRON_SECRET`, the daily schedule and a working email provider.
+
+**Online card payment (optional).** Set `SAFEPAY_SECRET_KEY` and `SAFEPAY_API_KEY` to show a "Pay by card" button on the membership page; without them only the manual request is offered, exactly as before. Steps: (1) create a sandbox account at https://sandbox.api.getsafepay.com/dashboard, copy the two keys, keep `SAFEPAY_ENVIRONMENT="sandbox"` and make a test payment end to end with a Safepay test card; (2) in the dashboard under Developers > Endpoints add `<APP_URL>/api/payments/safepay` with the events `payment.succeeded` and `payment.failed`, and put its shared secret in `SAFEPAY_WEBHOOK_SECRET`; (3) once Safepay approves the live merchant account, switch to the live keys, the live endpoint secret and `SAFEPAY_ENVIRONMENT="production"`. `APP_URL` must be the public https address, because Safepay returns the member to it. A membership is activated only after this server asks Safepay and Safepay answers that the payment was received; the return address and the webhook are only prompts to ask. **This integration was written from Safepay's published SDK and has not yet been run against a Safepay account, so step (1) is required before it is shown to real members.**
+
+`20261129000000_two_step_sign_in` is additive: four columns on `User` for two-step sign-in (authenticator app). Nobody is enrolled by it, so sign-in is unchanged until a member turns the feature on. **Apply it before deploying the code that goes with it**, because the app reads these columns on every signed-in request. Set `REQUIRE_ADMIN_TWO_FACTOR=true` to make it mandatory for administrators; the admin console then stays closed until each administrator sets it up in Account settings. If an administrator loses both their phone and their recovery codes, clear it in the database: `UPDATE "User" SET "totpSecret" = NULL, "totpEnabledAt" = NULL, "totpLastCounter" = NULL, "totpRecoveryHashes" = '{}' WHERE email = '...';`
+
 `20261123000000_mvp_completion` is additive: `User.emailVerifiedAt`, `Job.removedReason`, `Subscription.renewalReminderSentAt`, and the `AuthToken` and `JobInvitation` tables (both with Row Level Security). It marks every **existing** account as email-confirmed so current members are not locked out of applying or publishing; only accounts created afterwards must confirm.
 
 **Apply this migration before deploying the new code.** The new code reads the new columns on every request, so deploying first would break every page until the migration runs.
@@ -131,7 +137,7 @@ After each deployment, check:
 | `GET /jobs` | Lists only open, unexpired jobs. Search and filters work. |
 | `GET /dashboard` signed out | Redirects to `/login` |
 | Register a test candidate | Lands on `/profile?welcome=1`, sees the "Confirm your email address" banner, and receives the confirmation email |
-| Open the emailed confirmation link | "Email confirmed"; the banner disappears |
+| Open the emailed confirmation link and press "Confirm my email" | "Email confirmed"; the banner disappears. Opening the link alone must not confirm the address |
 | Request a reset from `/forgot-password` | Email arrives; the link sets a new password once |
 | `GET /api/health` | `200 {"status":"ok"}` |
 | `GET /api/cron/daily` without the secret | `401` |
@@ -152,4 +158,4 @@ For a full regression run against a staging copy, use `scripts/e2e-smoke.mjs` (s
 - **Job expiry** is also date-based. Expired jobs disappear from listings and stop accepting applications automatically.
 - **Suspension** takes effect on the user's next request. Sessions are checked against account status every time.
 - **Logs:** unexpected server-action errors are logged as `[server action] unexpected error`. Users only see a generic message.
-- **Rate limiting** for sign-in, sign-up, password reset, confirmation emails and invitations is built in (PostgreSQL-backed). Per-address limits use the first `X-Forwarded-For` entry, which is only trustworthy behind a proxy that sets it (Vercel does). On a bare VPS, put Nginx or Cloudflare in front and have it overwrite that header.
+- **Rate limiting** for sign-in, sign-up, password reset, confirmation emails and invitations is built in (PostgreSQL-backed). Per-address limits read the client address from `x-vercel-forwarded-for`, then `X-Real-IP`, then the first `X-Forwarded-For` entry. Vercel sets the first two itself, so clients cannot forge them. On a bare VPS, put Nginx or Cloudflare in front and have it set `X-Real-IP` from the connection address (`proxy_set_header X-Real-IP $remote_addr;`); a proxy that only appends to `X-Forwarded-For` lets clients pick their own address and dodge the limits.

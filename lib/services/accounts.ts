@@ -1,16 +1,16 @@
 import { CITIES } from "../constants";
 import { prisma } from "../db";
 import { fail } from "../errors";
-import { hashPassword, verifyPassword } from "../password";
+import { hashPassword, passwordNeedsRehash, verifyPassword } from "../password";
 import {
   RATE_LIMITS,
   consumeRateLimit,
   enforceRateLimit,
-  isRateLimited,
   rateLimitKey,
   resetRateLimit,
   tooManyAttempts,
 } from "../rate-limit";
+import { assertPlainName, assertSingleLine } from "../text";
 import { isUniqueViolation } from "../transactions";
 import type { Actor } from "./jobs";
 
@@ -43,6 +43,7 @@ export function validatePassword(password: string, context: { email?: string } =
 
 export function validateName(fullName: string) {
   if (fullName.length < 2 || fullName.length > 100) fail("Please enter your full name (2–100 characters).");
+  assertPlainName(fullName, "Your name");
 }
 
 const SIGNUP_ROLES = ["CANDIDATE", "EMPLOYER"] as const;
@@ -82,6 +83,7 @@ export async function registerUser(input: RegistrationInput) {
   if (userType === "EMPLOYER" && (businessName.length < 2 || businessName.length > 120)) {
     fail("Enter your company name (2–120 characters).");
   }
+  assertSingleLine(businessName, "Company name");
   if (!input.acceptTerms) fail("Please accept the Terms of Service and Privacy Policy to create an account.");
   if (input.ip) await enforceRateLimit(rateLimitKey("signup:ip", input.ip), RATE_LIMITS.signupPerIp);
 
@@ -116,6 +118,9 @@ let dummyHash: Promise<string> | undefined;
  *   same time as wrong passwords, so the form does not reveal which emails exist.
  * - Five wrong passwords lock sign-in for that account for 15 minutes. Each
  *   network address is also limited, which blunts password spraying.
+ * - The attempt is counted in one atomic statement BEFORE the password is checked,
+ *   so a burst of parallel guesses cannot all slip in under the limit. A correct
+ *   password clears the counter.
  */
 export async function authenticate(emailInput: string, password: string, context: { ip?: string } = {}) {
   const email = emailInput.trim().toLowerCase();
@@ -123,12 +128,13 @@ export async function authenticate(emailInput: string, password: string, context
 
   if (context.ip) await enforceRateLimit(rateLimitKey("login:ip", context.ip), RATE_LIMITS.loginPerIp);
   const accountKey = rateLimitKey("login:account", email);
-  const lockedFor = await isRateLimited(accountKey, RATE_LIMITS.loginPerAccount);
-  if (lockedFor) tooManyAttempts(lockedFor);
+  // Counted for unknown emails too, so lockout behaviour does not reveal which accounts exist.
+  const attempt = await consumeRateLimit(accountKey, RATE_LIMITS.loginPerAccount);
+  if (!attempt.allowed) tooManyAttempts(attempt.retryAfterSeconds);
 
   const user = await prisma.user.findUnique({
     where: { email },
-    select: { id: true, passwordHash: true, status: true, sessionVersion: true },
+    select: { id: true, passwordHash: true, status: true, sessionVersion: true, totpEnabledAt: true },
   });
   let valid = false;
   if (user) {
@@ -137,14 +143,18 @@ export async function authenticate(emailInput: string, password: string, context
     dummyHash ??= hashPassword("connect-hr-timing-equaliser-1");
     await verifyPassword(password, await dummyHash);
   }
-  if (!user || !valid) {
-    // Counted for unknown emails too, so lockout behaviour does not reveal which accounts exist.
-    await consumeRateLimit(accountKey, RATE_LIMITS.loginPerAccount);
-    fail("Incorrect email or password.");
-  }
+  if (!user || !valid) fail("Incorrect email or password.");
   if (user.status === "SUSPENDED" || user.status === "BANNED") fail("This account has been suspended. Contact support for help.");
   await resetRateLimit(accountKey);
-  return { id: user.id, sessionVersion: user.sessionVersion };
+  // Hashes made with older, cheaper settings are upgraded now, while the password is in hand.
+  if (passwordNeedsRehash(user.passwordHash)) {
+    await prisma.user.updateMany({
+      where: { id: user.id, passwordHash: user.passwordHash },
+      data: { passwordHash: await hashPassword(password) },
+    });
+  }
+  /** When twoFactor is true the caller must NOT create a session until verifyTwoFactorSignIn succeeds. */
+  return { id: user.id, sessionVersion: user.sessionVersion, twoFactor: Boolean(user.totpEnabledAt) };
 }
 
 /** Updates the signed-in user's own account details. The user id always comes from the session. */
@@ -170,11 +180,16 @@ export async function changePassword(actor: Actor | null, input: { currentPasswo
   if (!user || !(await verifyPassword(input.currentPassword, user.passwordHash))) fail("Your current password is incorrect.");
   validatePassword(input.newPassword, { email: user.email });
   if (input.currentPassword === input.newPassword) fail("Choose a new password that is different from your current one.");
-  const updated = await prisma.user.update({
-    where: { id: actor.id },
-    data: { passwordHash: await hashPassword(input.newPassword), sessionVersion: { increment: 1 } },
-    select: { sessionVersion: true },
-  });
+  const passwordHash = await hashPassword(input.newPassword);
+  // Unused reset links are revoked too: a link sitting in an inbox must not outlive a password change.
+  const [, updated] = await prisma.$transaction([
+    prisma.authToken.deleteMany({ where: { userId: actor.id, purpose: "PASSWORD_RESET" } }),
+    prisma.user.update({
+      where: { id: actor.id },
+      data: { passwordHash, sessionVersion: { increment: 1 } },
+      select: { sessionVersion: true },
+    }),
+  ]);
   return updated.sessionVersion;
 }
 
@@ -201,10 +216,13 @@ export async function exportAccountData(actor: Actor | null) {
       termsAcceptedAt: true,
       emailVerifiedAt: true,
       candidateProfile: { select: { headline: true, summary: true, skills: true, experienceYears: true, isPublic: true, updatedAt: true } },
+      // The CV file itself is downloaded from the profile page; the export lists what is stored.
+      candidateCv: { select: { fileName: true, sizeBytes: true, updatedAt: true } },
+      jobAlerts: { orderBy: { createdAt: "asc" }, select: { keyword: true, category: true, city: true, createdAt: true } },
       employerProfile: { select: { companyName: true, website: true, industry: true, description: true, updatedAt: true } },
       applications: {
         orderBy: { createdAt: "desc" },
-        select: { status: true, coverLetter: true, createdAt: true, updatedAt: true, job: { select: { title: true, city: true } } },
+        select: { status: true, coverLetter: true, cvShared: true, createdAt: true, updatedAt: true, job: { select: { title: true, city: true } } },
       },
       postedJobs: {
         orderBy: { createdAt: "desc" },
@@ -221,6 +239,10 @@ export async function exportAccountData(actor: Actor | null) {
       subscriptions: {
         orderBy: { createdAt: "desc" },
         select: { plan: true, status: true, requestedReference: true, currentPeriodStart: true, currentPeriodEnd: true, createdAt: true },
+      },
+      payments: {
+        orderBy: { createdAt: "desc" },
+        select: { plan: true, amount: true, provider: true, providerRef: true, status: true, paidAt: true, createdAt: true },
       },
     },
   });

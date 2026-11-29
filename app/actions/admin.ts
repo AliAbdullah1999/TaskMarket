@@ -1,14 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { type ActionState, runAction, text } from "@/lib/action-state";
+import { type ActionState, fail, runAction, text } from "@/lib/action-state";
 import { getCurrentUser } from "@/lib/auth";
 import { reviewMembershipRequest, setAccountStatus } from "@/lib/services/memberships";
 import { removeJobAsAdmin } from "@/lib/services/moderation";
+import { adminNeedsTwoFactorSetup } from "@/lib/two-factor-policy";
+
+/** The signed-in user for an admin action. The services still check the ADMIN role themselves. */
+async function adminActor() {
+  const user = await getCurrentUser();
+  if (user && adminNeedsTwoFactorSetup(user)) fail("Set up two-step sign-in in Account settings before using the admin console.");
+  return user;
+}
 
 export async function setUserStatus(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction(async () => {
-    const status = await setAccountStatus(await getCurrentUser(), {
+    const status = await setAccountStatus(await adminActor(), {
       userId: text(formData, "userId"),
       status: text(formData, "status"),
     });
@@ -21,7 +29,7 @@ export async function setUserStatus(_prev: ActionState, formData: FormData): Pro
 export async function removeJob(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction(async () => {
     const jobId = text(formData, "jobId");
-    await removeJobAsAdmin(await getCurrentUser(), { jobId, reason: text(formData, "reason") });
+    await removeJobAsAdmin(await adminActor(), { jobId, reason: text(formData, "reason") });
     revalidatePath("/admin");
     revalidatePath("/admin/jobs");
     revalidatePath("/jobs");
@@ -33,7 +41,7 @@ export async function removeJob(_prev: ActionState, formData: FormData): Promise
 export async function reviewSubscription(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction(async () => {
     const decision = text(formData, "decision");
-    await reviewMembershipRequest(await getCurrentUser(), {
+    await reviewMembershipRequest(await adminActor(), {
       subscriptionId: text(formData, "subscriptionId"),
       decision,
       paymentReference: text(formData, "paymentReference"),

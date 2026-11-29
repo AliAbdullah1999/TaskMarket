@@ -15,12 +15,20 @@ export const RATE_LIMITS = {
   loginPerIp: { limit: 30, windowSeconds: 15 * 60 },
   signupPerIp: { limit: 5, windowSeconds: 60 * 60 },
   passwordChange: { limit: 5, windowSeconds: 15 * 60 },
+  /** Wrong authenticator or recovery codes for one account, at sign-in or during setup. */
+  twoFactorCode: { limit: 5, windowSeconds: 15 * 60 },
   membershipRequest: { limit: 6, windowSeconds: 60 * 60 },
   accountDeletion: { limit: 5, windowSeconds: 15 * 60 },
   /** Reset emails to one address; further requests in the window are silently ignored. */
   passwordResetPerEmail: { limit: 3, windowSeconds: 60 * 60 },
   passwordResetPerIp: { limit: 10, windowSeconds: 60 * 60 },
   verificationResend: { limit: 3, windowSeconds: 60 * 60 },
+  /** Online checkouts one member may start. */
+  checkoutStart: { limit: 10, windowSeconds: 60 * 60 },
+  /** CV uploads by one candidate. */
+  cvUpload: { limit: 10, windowSeconds: 60 * 60 },
+  /** Job alerts one candidate may create or change. */
+  jobAlertChange: { limit: 20, windowSeconds: 60 * 60 },
   /** Invitations one employer may send to candidates per day. */
   candidateInvites: { limit: 30, windowSeconds: 24 * 60 * 60 },
 } satisfies Record<string, RateLimitRule>;
@@ -47,13 +55,6 @@ export async function consumeRateLimit(key: string, rule: RateLimitRule, now = n
   const row = rows[0];
   const retryAfterSeconds = Math.max(1, Math.ceil((row.expiresAt.getTime() - now.getTime()) / 1000));
   return { allowed: row.count <= rule.limit, count: row.count, retryAfterSeconds };
-}
-
-/** Whether the key is currently over its limit, without counting a new attempt. */
-export async function isRateLimited(key: string, rule: RateLimitRule, now = new Date()) {
-  const row = await prisma.rateLimit.findUnique({ where: { key } });
-  if (!row || row.expiresAt <= now || row.count < rule.limit) return null;
-  return Math.max(1, Math.ceil((row.expiresAt.getTime() - now.getTime()) / 1000));
 }
 
 export async function resetRateLimit(key: string) {

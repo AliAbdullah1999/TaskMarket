@@ -72,8 +72,8 @@ export default function TermsPage() {
           <li><strong>Free plans:</strong> candidates can submit up to {FREE_APPLICATION_LIMIT} job applications per calendar month (Pakistan Standard Time). Employers can have {FREE_ACTIVE_JOB_LIMIT} active job listing at a time.</li>
           <li><strong>{PLANS.CANDIDATE_PRO.name}:</strong> {formatPKR(PLANS.CANDIDATE_PRO.price)} for {MEMBERSHIP_DAYS} days. {PLANS.CANDIDATE_PRO.benefits.join(". ")}.</li>
           <li><strong>{PLANS.EMPLOYER_GROWTH.name}:</strong> {formatPKR(PLANS.EMPLOYER_GROWTH.price)} for {MEMBERSHIP_DAYS} days. {PLANS.EMPLOYER_GROWTH.benefits.join(". ")}.</li>
-          <li>Payment is made outside this website, through the channel our team provides. No payment is taken on the website. A membership starts only after an administrator confirms your payment, and it lasts {MEMBERSHIP_DAYS} days.</li>
-          <li>Memberships do not renew automatically. Benefits end when the period ends unless you request a renewal and it is approved.</li>
+          <li>You can pay in one of two ways, depending on what is offered on the membership page. (a) By card, on the secure page of our payment provider: the membership starts when the provider confirms the payment to us. We never receive or store your card number. (b) Outside this website, through the channel our team provides: the membership starts only after an administrator confirms your payment. Either way a membership lasts {MEMBERSHIP_DAYS} days.</li>
+          <li>Memberships do not renew automatically and no card is charged again. Benefits end when the period ends unless you pay for or request a renewal.</li>
           <li>If we cannot confirm a payment, we will reject the request and no membership is activated. Once a membership has been activated it is not refundable, except where the law requires otherwise.</li>
           <li>We may change prices or plan features for future periods. Changes do not affect a membership period that has already started.</li>
         </ul>

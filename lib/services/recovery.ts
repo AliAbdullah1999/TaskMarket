@@ -57,6 +57,19 @@ export async function resendVerification(actor: Actor | null, now = new Date()) 
   await sendVerificationEmail(actor.id, now);
 }
 
+/**
+ * What the confirmation page should show for a link, without changing anything.
+ * Opening the link must not confirm the address by itself: mail scanners and link
+ * previews fetch every URL in a message, which would confirm an address its owner
+ * never saw. The page asks for a button press, which calls verifyEmailWithToken.
+ */
+export async function getEmailVerificationLinkState(token: string, now = new Date()): Promise<"ready" | "done" | "invalid"> {
+  const found = await findUsableToken(token, "EMAIL_VERIFICATION", now);
+  if (!found) return "invalid";
+  if (found.usable) return found.record.user.emailVerifiedAt ? "done" : "ready";
+  return found.record.usedAt && found.record.user.emailVerifiedAt ? "done" : "invalid";
+}
+
 /** Confirms the address the link was sent to. Following the same link twice still reports success. */
 export async function verifyEmailWithToken(token: string, now = new Date()) {
   const found = await findUsableToken(token, "EMAIL_VERIFICATION", now);

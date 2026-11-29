@@ -102,6 +102,25 @@ export function notifyJobRemoved(jobId: string) {
   });
 }
 
+/** One email listing the new jobs that match a candidate's saved alerts. Sent only to members who asked for it. */
+export function notifyJobAlertDigest(input: {
+  to: string;
+  fullName: string;
+  jobs: { id: string; title: string; city: string; company: string }[];
+  unsubscribeToken: string;
+}) {
+  return safely("job alert", async () => {
+    const count = input.jobs.length;
+    const lines = input.jobs.map((job) => `${job.title} — ${job.company}, ${job.city}\n${appUrl(`/jobs/${job.id}`)}`);
+    const stopUrl = appUrl(`/alerts/unsubscribe?token=${encodeURIComponent(input.unsubscribeToken)}`);
+    await sendEmail({
+      to: input.to,
+      subject: count === 1 ? `New job for you: ${input.jobs[0].title}` : `${count} new jobs match your alerts`,
+      text: `Hi ${input.fullName},\n\nNew on ${APP_NAME} since your last alert:\n\n${lines.join("\n\n")}\n\nChange or remove your alerts:\n${appUrl("/alerts")}\n\nStop all job alert emails:\n${stopUrl}`,
+    });
+  });
+}
+
 /** Tells a candidate that an employer invited them to apply. The employer never sees the candidate's address. */
 export function notifyInvitation(invitationId: string) {
   return safely("invitation", async () => {

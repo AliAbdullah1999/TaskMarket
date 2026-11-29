@@ -20,6 +20,45 @@ export function planForRole(userType: Actor["userType"]) {
   return PLAN_FOR_ROLE[userType] ?? null;
 }
 
+/**
+ * The rules for starting a new membership, shared by plan requests and online checkout:
+ * no request already waiting, no renewal already approved, and an active membership can
+ * only be renewed in its last few days.
+ */
+export async function assertMayStartMembership(tx: Prisma.TransactionClient, userId: string, plan: SubscriptionPlan, now: Date) {
+  const pending = await tx.subscription.findFirst({ where: { userId, status: "REQUESTED" }, select: { id: true } });
+  if (pending) fail("You already have a plan request awaiting review.");
+
+  const upcoming = await tx.subscription.findFirst({
+    where: { userId, plan, status: "ACTIVE", currentPeriodStart: { gt: now } },
+    select: { id: true },
+  });
+  if (upcoming) fail("Your renewal has already been approved.");
+
+  const active = await tx.subscription.findFirst({
+    where: activeMembershipWhere(userId, plan, now),
+    orderBy: { currentPeriodEnd: "desc" },
+    select: { currentPeriodEnd: true },
+  });
+  if (active?.currentPeriodEnd && now < addDays(active.currentPeriodEnd, -RENEWAL_WINDOW_DAYS)) {
+    fail(`You already have an active plan. You can request a renewal in the last ${RENEWAL_WINDOW_DAYS} days of your membership.`);
+  }
+}
+
+/**
+ * The period a newly paid membership covers: 30 days from now, or from the end of the
+ * member's current period of the same plan, so a renewal never shortens paid time.
+ */
+export async function nextMembershipPeriod(tx: Prisma.TransactionClient, userId: string, plan: SubscriptionPlan, now: Date) {
+  const current = await tx.subscription.findFirst({
+    where: { userId, plan, status: "ACTIVE", currentPeriodEnd: { gt: now } },
+    orderBy: { currentPeriodEnd: "desc" },
+    select: { currentPeriodEnd: true },
+  });
+  const start = current?.currentPeriodEnd && current.currentPeriodEnd > now ? current.currentPeriodEnd : now;
+  return { start, end: addDays(start, MEMBERSHIP_DAYS) };
+}
+
 export async function requestMembership(
   actor: Actor | null,
   input: { plan: string; reference: string },
@@ -37,26 +76,7 @@ export async function requestMembership(
   await enforceRateLimit(rateLimitKey("membership-request", actor.id), RATE_LIMITS.membershipRequest);
 
   return serializable(async (tx) => {
-    const pending = await tx.subscription.findFirst({
-      where: { userId: actor.id, status: "REQUESTED" },
-      select: { id: true },
-    });
-    if (pending) fail("You already have a plan request awaiting review.");
-
-    const upcoming = await tx.subscription.findFirst({
-      where: { userId: actor.id, plan, status: "ACTIVE", currentPeriodStart: { gt: now } },
-      select: { id: true },
-    });
-    if (upcoming) fail("Your renewal has already been approved.");
-
-    const active = await tx.subscription.findFirst({
-      where: activeMembershipWhere(actor.id, plan, now),
-      orderBy: { currentPeriodEnd: "desc" },
-      select: { currentPeriodEnd: true },
-    });
-    if (active?.currentPeriodEnd && now < addDays(active.currentPeriodEnd, -RENEWAL_WINDOW_DAYS)) {
-      fail(`You already have an active plan. You can request a renewal in the last ${RENEWAL_WINDOW_DAYS} days of your membership.`);
-    }
+    await assertMayStartMembership(tx, actor.id, plan, now);
 
     return tx.subscription.create({
       data: { userId: actor.id, plan, requestedReference: reference || null },
@@ -113,13 +133,7 @@ export async function reviewMembershipRequest(
       const request = await tx.subscription.findUnique({ where: { id: input.subscriptionId } });
       if (!request || request.status !== "REQUESTED") fail("This request has already been reviewed.");
 
-      const current = await tx.subscription.findFirst({
-        where: activeMembershipWhere(request.userId, request.plan, now),
-        orderBy: { currentPeriodEnd: "desc" },
-        select: { currentPeriodEnd: true },
-      });
-      const start = current?.currentPeriodEnd && current.currentPeriodEnd > now ? current.currentPeriodEnd : now;
-      const end = addDays(start, MEMBERSHIP_DAYS);
+      const { start, end } = await nextMembershipPeriod(tx, request.userId, request.plan, now);
 
       const updated = await tx.subscription.updateMany({
         where: { id: request.id, status: "REQUESTED" },

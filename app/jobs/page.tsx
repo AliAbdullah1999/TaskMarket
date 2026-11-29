@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import type { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { JobCard } from "@/components/job-card";
 import { Pagination, pageParam, paginate } from "@/components/pagination";
+import { createAlert } from "@/app/actions/alerts";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { EmptyState, PageHeader, inputClass } from "@/components/ui";
+import { getCurrentUser } from "@/lib/auth";
 import { CITIES, JOB_CATEGORIES, PAGE_SIZE } from "@/lib/constants";
 import { prisma } from "@/lib/db";
-import { publicJobWhere } from "@/lib/entitlements";
+import { jobSearchWhere } from "@/lib/services/jobs";
 
 export const metadata: Metadata = { title: "Find jobs" };
 
@@ -21,20 +23,7 @@ export default async function JobsPage(props: PageProps<"/jobs">) {
   const city = (CITIES as readonly string[]).includes(one(params.city)) ? one(params.city) : "";
 
   // Every filter is ANDed so they narrow results together.
-  const filters: Prisma.JobWhereInput[] = [publicJobWhere(new Date())];
-  if (category) filters.push({ category });
-  if (city) filters.push({ city });
-  if (q) {
-    filters.push({
-      OR: [
-        { title: { contains: q, mode: "insensitive" } },
-        { description: { contains: q, mode: "insensitive" } },
-        { requirements: { contains: q, mode: "insensitive" } },
-        { employer: { employerProfile: { companyName: { contains: q, mode: "insensitive" } } } },
-      ],
-    });
-  }
-  const where: Prisma.JobWhereInput = { AND: filters };
+  const where = jobSearchWhere({ q, category, city }, new Date());
 
   const total = await prisma.job.count({ where });
   const { page, pageCount, skip, take } = paginate(total, pageParam(params.page), PAGE_SIZE);
@@ -49,6 +38,7 @@ export default async function JobsPage(props: PageProps<"/jobs">) {
     },
   });
   const filtered = Boolean(q || category || city);
+  const user = await getCurrentUser();
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
@@ -72,6 +62,15 @@ export default async function JobsPage(props: PageProps<"/jobs">) {
           <button type="submit" className="min-h-11 flex-1 rounded-xl bg-[#176b52] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#10543f]">Search jobs</button>
         </div>
       </form>
+      {filtered && user?.userType === "CANDIDATE" ? (
+        <ActionForm action={createAlert} className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-[#e2e7e0] bg-[#f8faf7] px-4 py-3 [&>p]:mt-0">
+          <input type="hidden" name="keyword" value={q} />
+          <input type="hidden" name="category" value={category} />
+          <input type="hidden" name="city" value={city} />
+          <p className="min-w-0 flex-1 text-sm leading-6 text-slate-700">Get an email when new jobs match this search. <Link href="/alerts" className="font-semibold text-emerald-800 hover:underline">Manage alerts</Link></p>
+          <SubmitButton variant="secondary" className="px-4 py-2" pendingLabel="Saving…">Email me new jobs like these</SubmitButton>
+        </ActionForm>
+      ) : null}
       {jobs.length ? (
         <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {jobs.map((job) => <JobCard key={job.id} job={job} />)}

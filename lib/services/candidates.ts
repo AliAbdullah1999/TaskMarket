@@ -13,10 +13,14 @@ export const PUBLIC_CANDIDATE_SELECT = {
   user: { select: { fullName: true, city: true } },
 } satisfies Prisma.CandidateProfileSelect;
 
-/** A profile is searchable only when the candidate opted in and the account is an active candidate. */
+/**
+ * A profile is searchable only when the candidate opted in and the account is an active
+ * candidate with a confirmed email address. Invitations are emailed to the candidate, so
+ * an account registered with someone else's address must never be reachable this way.
+ */
 export const SEARCHABLE_CANDIDATE_WHERE: Prisma.CandidateProfileWhereInput = {
   isPublic: true,
-  user: { status: "ACTIVE", userType: "CANDIDATE" },
+  user: { status: "ACTIVE", userType: "CANDIDATE", emailVerifiedAt: { not: null } },
 };
 
 export type CandidateSearch = { q?: string; city?: string; skill?: string; minExperience?: number | null; page?: number };

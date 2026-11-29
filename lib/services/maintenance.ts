@@ -4,6 +4,8 @@ import { expireLapsedMemberships } from "../entitlements";
 import { notifyRenewalDue } from "../notifications";
 import { purgeExpiredRateLimits } from "../rate-limit";
 import { addDays } from "../time";
+import { sendJobAlertDigests } from "./alerts";
+import { reconcilePayments } from "./payments";
 import { purgeExpiredTokens } from "./recovery";
 
 /**
@@ -46,5 +48,7 @@ export async function runDailyMaintenance(now = new Date()) {
     await notifyRenewalDue(subscription.id);
     renewalReminders += 1;
   }
-  return { expiredMemberships, purgedTokens, renewalReminders };
+  const jobAlertEmails = await sendJobAlertDigests(now);
+  const { confirmedPayments } = await reconcilePayments(now);
+  return { expiredMemberships, purgedTokens, renewalReminders, jobAlertEmails, confirmedPayments };
 }

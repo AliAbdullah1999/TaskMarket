@@ -11,6 +11,7 @@ import { FREE_APPLICATION_LIMIT } from "@/lib/constants";
 import { prisma } from "@/lib/db";
 import { getCandidateApplicationAllowance, isJobAcceptingApplications } from "@/lib/entitlements";
 import { applicationStatusMeta, employmentLabels, formatDate, formatSalary, jobStatusMeta, workplaceLabels } from "@/lib/format";
+import { getCvSummary } from "@/lib/services/cv";
 
 export async function generateMetadata(props: PageProps<"/jobs/[id]">): Promise<Metadata> {
   const { id } = await props.params;
@@ -43,7 +44,7 @@ export default async function JobDetailPage(props: PageProps<"/jobs/[id]">) {
   const isOwner = user?.userType === "EMPLOYER" && user.id === job.employerId;
   const isCandidate = user?.userType === "CANDIDATE";
   const isAdmin = user?.userType === "ADMIN";
-  const [applications, myApplication, allowance, invitation] = await Promise.all([
+  const [applications, myApplication, allowance, invitation, myCv] = await Promise.all([
     isOwner ? prisma.jobApplication.findMany({ where: { jobId: job.id }, orderBy: { createdAt: "desc" }, select: APPLICANT_SELECT }) : null,
     isCandidate
       ? prisma.jobApplication.findUnique({
@@ -58,6 +59,7 @@ export default async function JobDetailPage(props: PageProps<"/jobs/[id]">) {
           select: { message: true, createdAt: true },
         })
       : null,
+    isCandidate ? getCvSummary(user.id) : null,
   ]);
 
   // Listings removed by an administrator, or whose employer is suspended, are hidden from
@@ -196,8 +198,18 @@ export default async function JobDetailPage(props: PageProps<"/jobs/[id]">) {
                     <Field label="Cover letter" hint="Optional. Briefly explain why you are a good fit (up to 3,000 characters).">
                       <textarea name="coverLetter" rows={6} maxLength={3000} className={inputClass} />
                     </Field>
+                    {myCv ? (
+                      <label className="flex items-start gap-3 rounded-2xl border border-[#e2e7e0] bg-[#f8faf7] p-3 text-sm leading-6 text-slate-700">
+                        <input type="checkbox" name="includeCv" defaultChecked className="mt-1 accent-emerald-600" />
+                        <span><strong className="block text-slate-900">Include my CV</strong><span className="break-all">{myCv.fileName}</span></span>
+                      </label>
+                    ) : (
+                      <p className="text-sm leading-6 text-slate-600">
+                        No CV on your profile yet. <Link href="/profile#cv" className="font-semibold text-emerald-800 hover:underline">Add a PDF</Link> to include it with applications.
+                      </p>
+                    )}
                     <p className="text-xs leading-5 text-slate-500">
-                      {company} will see your name, email, city, career profile and cover letter. Your phone number is not shared.
+                      {company} will see your name, email, city, career profile and cover letter{myCv ? ", and your CV if you include it" : ""}. Your phone number is not shared unless it is written in your CV.
                     </p>
                     <SubmitButton className="w-full" pendingLabel="Submitting…">Submit application</SubmitButton>
                   </ActionForm>

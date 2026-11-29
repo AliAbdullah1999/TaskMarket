@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // Do not advertise the framework in an X-Powered-By header.
   poweredByHeader: false,
+  // CV uploads (PDF, up to 2 MB) arrive through a Server Action; the default request limit is 1 MB.
+  experimental: { serverActions: { bodySizeLimit: "3mb" } },
   // Addresses from the earlier services marketplace lead to the jobs area.
   async redirects() {
     return [

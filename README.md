@@ -112,14 +112,14 @@ Demo accounts from the seed (password `password123`):
 ## Testing
 
 ```bash
-npm test            # integration tests (100) against an isolated *_test database
+npm test            # integration tests (158) against an isolated *_test database
 npm run typecheck
 npm run lint
 ```
 
 `npm test` creates `connecthr_test` (or uses `TEST_DATABASE_URL`), applies the migrations to it, and runs `tests/*.test.ts`. It refuses to run against a database whose name does not contain `test`.
 
-End-to-end check (145 HTTP-level checks, including real server-action calls). Setting `NEXT_DIST_DIR` builds into a separate folder so a running dev server is not disturbed; set it for all four commands:
+End-to-end check (207 HTTP-level checks, including real server-action calls). Setting `NEXT_DIST_DIR` builds into a separate folder so a running dev server is not disturbed; set it for all four commands:
 
 ```bash
 export NEXT_DIST_DIR=.next-verify

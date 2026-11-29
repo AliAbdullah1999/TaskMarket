@@ -1,8 +1,9 @@
-import { EmploymentType, WorkplaceType, type UserType } from "@prisma/client";
+import { EmploymentType, WorkplaceType, type Prisma, type UserType } from "@prisma/client";
 import { CITIES, JOB_CATEGORIES, JOB_LISTING_DAYS } from "../constants";
 import { prisma } from "../db";
-import { assertEmailVerified, getEmployerJobAllowance } from "../entitlements";
+import { assertEmailVerified, getEmployerJobAllowance, publicJobWhere } from "../entitlements";
 import { fail } from "../errors";
+import { assertSingleLine } from "../text";
 import { addDays } from "../time";
 import { serializable } from "../transactions";
 
@@ -21,6 +22,30 @@ export type JobInput = {
   salaryMax: number | null;
 };
 
+export type JobSearch = { q?: string | null; category?: string | null; city?: string | null };
+
+/**
+ * The public job search: listings the public may see, narrowed by every filter given.
+ * Shared by the jobs page and job alerts, so an alert matches exactly what the search shows.
+ */
+export function jobSearchWhere(search: JobSearch, now: Date): Prisma.JobWhereInput {
+  const q = (search.q ?? "").trim().slice(0, 100);
+  const filters: Prisma.JobWhereInput[] = [publicJobWhere(now)];
+  if (search.category) filters.push({ category: search.category });
+  if (search.city) filters.push({ city: search.city });
+  if (q) {
+    filters.push({
+      OR: [
+        { title: { contains: q, mode: "insensitive" } },
+        { description: { contains: q, mode: "insensitive" } },
+        { requirements: { contains: q, mode: "insensitive" } },
+        { employer: { employerProfile: { companyName: { contains: q, mode: "insensitive" } } } },
+      ],
+    });
+  }
+  return { AND: filters };
+}
+
 function isOneOf<T extends string>(values: readonly T[], value: string): value is T {
   return values.some((candidate) => candidate === value);
 }
@@ -33,6 +58,7 @@ export function validateJobInput(input: JobInput) {
   const { category, city, employmentType, workplaceType, salaryMin, salaryMax } = input;
 
   if (title.length < 8 || title.length > 120) fail("Job title must be between 8 and 120 characters.");
+  assertSingleLine(title, "Job title");
   if (description.length < 50 || description.length > 10000) fail("Job description must be between 50 and 10,000 characters.");
   if (requirements.length > 5000) fail("Requirements must be 5,000 characters or fewer.");
   if (!isOneOf(JOB_CATEGORIES, category)) fail("Choose a job category.");

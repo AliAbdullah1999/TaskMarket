@@ -8,6 +8,7 @@
  *
  * The script refuses to run unless DATABASE_URL points at a database whose name contains "test".
  */
+import { createHash, createHmac } from "node:crypto";
 import { createRequire } from "node:module";
 import path from "node:path";
 import pg from "pg";
@@ -50,7 +51,8 @@ async function act(pagePath, name, fields, cookie, ip) {
   const id = actionIds[name];
   if (!id) throw new Error(`Unknown action ${name}`);
   const form = new FormData();
-  for (const [key, value] of Object.entries(fields)) form.set(key, String(value));
+  // Files (CV uploads) are sent as they are; everything else as text, like a browser form.
+  for (const [key, value] of Object.entries(fields)) form.set(key, value instanceof Blob ? value : String(value));
   const body = await encodeReply(name === "logout" ? [form] : [undefined, form]);
   const res = await fetch(BASE + pagePath, {
     method: "POST",
@@ -59,7 +61,10 @@ async function act(pagePath, name, fields, cookie, ip) {
     body,
   });
   const setCookie = res.headers.getSetCookie().find((value) => value.startsWith("tm_session=")) ?? "";
+  const pendingCookie = res.headers.getSetCookie().find((value) => value.startsWith("tm_signin=")) ?? "";
   return {
+    // Set after a correct password on an account with two-step sign-in. It is not a session.
+    pending: pendingCookie && !/tm_signin=;/.test(pendingCookie) ? pendingCookie.split(";")[0] : "",
     status: res.status,
     redirect: res.headers.get("x-action-redirect") ?? "",
     rawCookie: setCookie,
@@ -100,7 +105,20 @@ record("Unconfirmed members see the confirmation banner", (await get("/dashboard
 expectText("Unconfirmed employers cannot publish a job", await act("/jobs/new", "createJob", job("E2E Unconfirmed Employer Role"), E1), /confirm your email/);
 expectText("Confirmation email can be resent", await act("/dashboard", "resendVerificationEmail", {}, C1), /Confirmation email sent/);
 record("Invalid confirmation link is rejected", (await get("/verify-email?token=not-a-real-token")).text.includes("Link not valid"));
-await confirmEmail(`cand${stamp}@e2e.test`);
+// A real confirmation link for the candidate: opening it must not confirm anything, pressing the button must.
+const linkToken = `e2e-confirm-${stamp}`;
+await db.query(
+  `insert into "AuthToken" ("id", "userId", "purpose", "tokenHash", "expiresAt")
+   select $1, id, 'EMAIL_VERIFICATION'::"AuthTokenPurpose", $2, (now() at time zone 'utc') + interval '1 day' from "User" where email = $3`,
+  [`e2e${stamp}`, createHash("sha256").update(linkToken).digest("hex"), `cand${stamp}@e2e.test`],
+);
+const confirmedAt = async () => (await one(`select "emailVerifiedAt" from "User" where email = $1`, [`cand${stamp}@e2e.test`])).emailVerifiedAt;
+record("Opening a confirmation link shows a confirm button", (await get(`/verify-email?token=${linkToken}`)).text.includes("Confirm my email"));
+record("Opening a confirmation link does not confirm the address", (await confirmedAt()) === null);
+expectRedirect("Pressing the button confirms the address", await act("/verify-email", "confirmEmail", { token: linkToken }), /\/verify-email\?token=/);
+record("The address is confirmed after pressing the button", (await confirmedAt()) !== null);
+record("A used confirmation link reports success", (await get(`/verify-email?token=${linkToken}`)).text.includes("Email confirmed"));
+expectText("A made-up token cannot confirm an address", await act("/verify-email", "confirmEmail", { token: "not-a-real-token" }), /invalid or has expired/);
 await confirmEmail(`emp${stamp}@e2e.test`);
 record("Banner disappears once the email is confirmed", !(await get("/dashboard", C1)).text.includes("Confirm your email address"));
 
@@ -337,6 +355,123 @@ expectText("Account deletion needs the correct password", await act("/account", 
 expectRedirect("Account can be deleted", await act("/account", "removeAccount", { password: "lockout-newer-2", confirmation: "DELETE" }, deviceD), /account=deleted/);
 record("Deleted account is gone from the database", (await one(`select count(*)::int as n from "User" where email = $1`, [`lock${stamp}@e2e.test`])).n === 0);
 expectRedirect("Deleted account's session no longer works", await get("/dashboard", deviceD), /\/login/);
+
+// ---------------------------------------------------------------- Two-step sign-in
+/** The current 6-digit code for a base32 secret, as an authenticator app would show it (RFC 6238). */
+function authenticatorCode(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secret) bits += alphabet.indexOf(char).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g).map((byte) => parseInt(byte, 2)));
+  const message = Buffer.alloc(8);
+  message.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const digest = createHmac("sha1", key).update(message).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  return String((digest.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+const twoStepLogin = { email: `twostep${stamp}@e2e.test`, password: "twostep-pass-1" };
+const T1 = (await act("/signup", "signup", { userType: "CANDIDATE", fullName: "Two Step", city: "Karachi", acceptTerms: "on", ...twoStepLogin })).cookie;
+record("Two-step sign-in is off for a new account", (await get("/account", T1)).text.includes("Set up two-step sign-in"));
+await act("/account", "startTwoStep", {}, T1);
+const setupPage = (await get("/account", T1)).text;
+const setupKey = setupPage.match(/data-setup-key="([A-Z2-7]+)"/)?.[1] ?? "";
+const recovery = (setupPage.match(/data-recovery-codes="([^"]+)"/)?.[1] ?? "").split(",").filter(Boolean);
+record("Setup shows a QR code, a setup key and ten recovery codes", setupPage.includes("data:image/svg+xml;base64,") && setupKey.length === 32 && recovery.length === 10);
+expectText("A wrong code does not turn two-step sign-in on", await act("/account", "confirmTwoStep", { code: "000000" }, T1), /not correct/);
+expectRedirect("Sign-in is unchanged until setup is confirmed", await act("/login", "login", twoStepLogin), /^\/dashboard/);
+expectRedirect("The right code turns two-step sign-in on", await act("/account", "confirmTwoStep", { code: authenticatorCode(setupKey) }, T1), /two-step=on/);
+const enrolledPage = (await get("/account", T1)).text;
+record("The setup key and recovery codes are not shown again", !enrolledPage.includes(setupKey) && !enrolledPage.includes(recovery[0]));
+const passwordOnly = await act("/login", "login", twoStepLogin);
+expectRedirect("A correct password leads to the code step", passwordOnly, /^\/login\/verify/);
+record("A correct password alone does not create a session", !passwordOnly.cookie && Boolean(passwordOnly.pending));
+record("The code step cannot be opened without the password step", (await get("/login/verify")).location.includes("/login"));
+record("The pending sign-in cannot be used as a session", (await get("/dashboard", passwordOnly.pending.replace("tm_signin=", "tm_session="))).location.includes("/login"));
+expectText("A wrong code is refused at sign-in", await act("/login/verify", "verifySignInCode", { code: "000000" }, passwordOnly.pending), /not correct/);
+const withRecovery = await act("/login/verify", "verifySignInCode", { code: recovery[0] }, passwordOnly.pending);
+expectRedirect("A recovery code completes sign-in", withRecovery, /^\/dashboard/);
+record("The completed sign-in is a working session", (await get("/dashboard", withRecovery.cookie)).status === 200);
+const secondTry = await act("/login", "login", twoStepLogin);
+expectText("A recovery code cannot be used twice", await act("/login/verify", "verifySignInCode", { code: recovery[0] }, secondTry.pending), /not correct/);
+expectText("Turning two-step sign-in off needs the password", await act("/account", "disableTwoStep", { password: "not-my-password-1" }, withRecovery.cookie), /password is incorrect/);
+expectRedirect("Two-step sign-in can be turned off with the password", await act("/account", "disableTwoStep", { password: twoStepLogin.password }, withRecovery.cookie), /two-step=off/);
+expectRedirect("After turning it off, the password signs in directly", await act("/login", "login", twoStepLogin), /^\/dashboard/);
+
+// ---------------------------------------------------------------- CV upload
+const pdfFile = (text, name = "My CV.pdf") => new File([`%PDF-1.7\n${text}\n%%EOF\n`], name, { type: "application/pdf" });
+const cvEmail = `cv${stamp}@e2e.test`;
+const V1 = (await act("/signup", "signup", { userType: "CANDIDATE", fullName: "Cv Candidate", email: cvEmail, city: "Lahore", password: "cv-candidate-1", acceptTerms: "on" })).cookie;
+await confirmEmail(cvEmail);
+record("A candidate without a CV gets 404 for their CV", (await get("/profile/cv", V1)).status === 404);
+expectText("A file that is not a PDF is refused", await act("/profile", "uploadCv", { cv: new File(["<html><script>alert(1)</script></html>"], "cv.pdf", { type: "application/pdf" }) }, V1), /must be a PDF/);
+expectText("An employer cannot upload a CV", await act("/profile", "uploadCv", { cv: pdfFile("x") }, E1), /Only candidate accounts/);
+expectText("A candidate can upload a PDF CV", await act("/profile", "uploadCv", { cv: pdfFile("e2e-cv-body") }, V1), /My CV\.pdf uploaded/);
+record("The profile page shows the uploaded CV", (await get("/profile", V1)).text.includes('data-cv-file="My CV.pdf"'));
+const ownCv = await fetch(BASE + "/profile/cv", { headers: { cookie: V1 } });
+record(
+  "The candidate can download their CV as an attachment",
+  ownCv.status === 200 && ownCv.headers.get("content-type") === "application/pdf" && /^attachment/.test(ownCv.headers.get("content-disposition") ?? "") && ownCv.headers.get("x-content-type-options") === "nosniff" && (await ownCv.text()).includes("e2e-cv-body"),
+);
+record("A signed-out visitor gets 404 for the CV route", (await get("/profile/cv")).status === 404);
+const cvJobs = (await db.query(
+  `select j.id, u.email from "Job" j join "User" u on u.id = j."employerId"
+   where j.status = 'OPEN' and j."expiresAt" > now() at time zone 'utc' and u.status = 'ACTIVE' and u.email = any($1) order by j."createdAt" desc limit 2`,
+  [[`emp${stamp}@e2e.test`, "hiring@northstar.example"]],
+)).rows;
+const cookieFor = (email) => (email === "hiring@northstar.example" ? E2 : E1);
+record("Two open jobs are available for the CV checks", cvJobs.length === 2);
+record("The apply form offers to include the CV", (await get(`/jobs/${cvJobs[0].id}`, V1)).text.includes('name="includeCv"'));
+expectText("Applying with the CV included succeeds", await act(`/jobs/${cvJobs[0].id}`, "applyToJob", { jobId: cvJobs[0].id, coverLetter: "", includeCv: "on" }, V1), /Application submitted/);
+expectText("Applying without the CV succeeds", await act(`/jobs/${cvJobs[1].id}`, "applyToJob", { jobId: cvJobs[1].id, coverLetter: "" }, V1), /Application submitted/);
+const cvApp = async (jobId) => (await one(`select a.id from "JobApplication" a join "User" u on u.id = a."candidateId" where u.email = $1 and a."jobId" = $2`, [cvEmail, jobId])).id;
+const sharedApp = await cvApp(cvJobs[0].id);
+const unsharedApp = await cvApp(cvJobs[1].id);
+const ownerCookie = cookieFor(cvJobs[0].email);
+record("The employer sees a CV download link for that applicant", (await get(`/jobs/${cvJobs[0].id}`, ownerCookie)).text.includes(`/applications/${sharedApp}/cv`));
+const employerCv = await fetch(`${BASE}/applications/${sharedApp}/cv`, { headers: { cookie: ownerCookie } });
+record("The employer can download the included CV", employerCv.status === 200 && (await employerCv.text()).includes("e2e-cv-body"));
+record("No link or download when the CV was not included", !(await get(`/jobs/${cvJobs[1].id}`, cookieFor(cvJobs[1].email))).text.includes(`/applications/${unsharedApp}/cv`) && (await get(`/applications/${unsharedApp}/cv`, cookieFor(cvJobs[1].email))).status === 404);
+record("Another employer cannot download the CV", (await get(`/applications/${sharedApp}/cv`, ownerCookie === E1 ? E2 : E1)).status === 404);
+record("Another candidate cannot download the CV", (await get(`/applications/${sharedApp}/cv`, C2)).status === 404);
+record("An administrator cannot download the CV", (await get(`/applications/${sharedApp}/cv`, A)).status === 404);
+record("A signed-out visitor cannot download the CV", (await get(`/applications/${sharedApp}/cv`)).status === 404);
+expectText("The candidate can remove their CV", await act("/profile", "removeCv", {}, V1), /CV was removed/);
+record("After removal the employer can no longer download it", (await get(`/applications/${sharedApp}/cv`, ownerCookie)).status === 404);
+
+// ---------------------------------------------------------------- Job alerts
+record("Job alerts page renders for candidates", (await get("/alerts", V1)).text.includes("New alert"));
+record("Employers are sent away from job alerts", (await get("/alerts", E1)).location.includes("/dashboard"));
+expectText("An employer cannot create a job alert", await act("/alerts", "createAlert", { keyword: "x", category: "", city: "" }, E1), /candidate accounts/);
+expectText("A candidate can save a search as an alert", await act("/jobs", "createAlert", { keyword: "E2E Alert Role", category: "Administration", city: "Lahore" }, V1), /Alert saved/);
+expectText("The same alert cannot be saved twice", await act("/jobs", "createAlert", { keyword: "e2e alert role", category: "Administration", city: "Lahore" }, V1), /already have an alert/);
+record("The jobs search offers to save the search as an alert", (await get("/jobs?q=E2E", V1)).text.includes("Email me new jobs like these"));
+const alertsPage = (await get("/alerts", V1)).text;
+const alertId = alertsPage.match(/data-alert-id="([a-z0-9]+)"/)?.[1] ?? "";
+record("The alert is listed", Boolean(alertId) && alertsPage.includes("E2E Alert Role"));
+expectText("Another candidate cannot remove the alert", await act("/alerts", "deleteAlert", { alertId }, C2), /already been removed/);
+const v1User = await one(`select id from "User" where email = $1`, [cvEmail]);
+const stopToken = `${v1User.id}.${createHmac("sha256", createHash("sha256").update(process.env.SESSION_SECRET ?? "").digest()).update(`job-alerts-off:${v1User.id}`).digest("base64url")}`;
+const alertCount = async () => (await one(`select count(*)::int as n from "JobAlert" where "userId" = $1`, [v1User.id])).n;
+if (process.env.SESSION_SECRET) {
+  record("Opening the stop link shows a button and removes nothing", (await get(`/alerts/unsubscribe?token=${stopToken}`)).text.includes("Stop job alert emails") && (await alertCount()) === 1);
+  expectText("A forged stop link is refused", await act("/alerts/unsubscribe", "unsubscribeAlerts", { token: `${v1User.id}.forged` }), /not valid/);
+  expectRedirect("Pressing the button stops the alerts without signing in", await act("/alerts/unsubscribe", "unsubscribeAlerts", { token: stopToken }), /\/alerts\/unsubscribe\?done=1/);
+  record("The alerts are gone", (await alertCount()) === 0);
+} else {
+  record("An invalid stop link shows a warning", (await get("/alerts/unsubscribe?token=nonsense")).text.includes("This link is not valid"));
+  expectText("The candidate can remove the alert", await act("/alerts", "deleteAlert", { alertId }, V1), /Alert removed/);
+  record("The alerts are gone", (await alertCount()) === 0);
+}
+
+// ---------------------------------------------------------------- Online payment (no provider keys in this environment)
+record("Without provider keys the membership page offers only the manual request", !(await get("/pricing", V1)).text.includes("by card") && (await get("/pricing", V1)).text.includes("Payment reference"));
+expectText("Online payment cannot be started without provider keys", await act("/pricing", "payOnline", { plan: "CANDIDATE_PRO" }, V1), /Online payment is not available/);
+expectText("A member cannot pay for another role's plan", await act("/pricing", "payOnline", { plan: "EMPLOYER_GROWTH" }, V1), /not available for this account type/);
+record("The payment return address sends signed-out visitors to login", (await get("/pricing/return?payment=anything")).location.includes("/login"));
+record("Opening the return address with a made-up payment activates nothing", (await get("/pricing/return?payment=made-up", V1)).location.includes("/pricing?payment=unknown") && (await one(`select count(*)::int as n from "Subscription" where "userId" = $1`, [v1User.id])).n === 0);
+record("The return notice is shown on the membership page", (await get("/pricing?payment=unknown", V1)).text.includes("We could not find that payment"));
+const hook = await fetch(BASE + "/api/payments/safepay", { method: "POST", headers: { "content-type": "application/json", "x-sfpy-signature": "00" }, body: JSON.stringify({ type: "payment.succeeded", data: { tracker: "track_forged000" } }) });
+record("The payment webhook is closed when no webhook secret is set", hook.status === 404);
 
 const logout = await act("/dashboard", "logout", {}, C1);
 record("Logout clears the session cookie", logout.cleared, `${logout.status} ${logout.redirect}`);

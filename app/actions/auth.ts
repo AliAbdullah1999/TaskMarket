@@ -1,12 +1,14 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ActionState, fail, runAction, text } from "@/lib/action-state";
-import { createSession, destroySession, getCurrentUser } from "@/lib/auth";
+import { clearPendingSignIn, createPendingSignIn, createSession, destroySession, getCurrentUser, readPendingSignIn } from "@/lib/auth";
 import { clientIp } from "@/lib/request";
 import { safeNext } from "@/lib/safe-redirect";
 import { authenticate, registerUser } from "@/lib/services/accounts";
-import { requestPasswordReset, resendVerification, resetPasswordWithToken, sendVerificationEmail } from "@/lib/services/recovery";
+import { verifyTwoFactorSignIn } from "@/lib/services/two-factor";
+import { requestPasswordReset, resendVerification, resetPasswordWithToken, sendVerificationEmail, verifyEmailWithToken } from "@/lib/services/recovery";
 
 export async function signup(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await runAction(async () => {
@@ -29,12 +31,33 @@ export async function signup(_prev: ActionState, formData: FormData): Promise<Ac
 }
 
 export async function login(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const next = safeNext(text(formData, "next"));
+  let needsCode = false;
   const result = await runAction(async () => {
     const user = await authenticate(text(formData, "email"), text(formData, "password"), { ip: await clientIp() });
-    await createSession(user.id, user.sessionVersion);
+    if (user.twoFactor) {
+      // The password alone does not sign in: no session exists until the code is verified.
+      needsCode = true;
+      await createPendingSignIn(user.id, next);
+    } else {
+      await createSession(user.id, user.sessionVersion);
+    }
   });
   if (result?.error) return result;
-  redirect(safeNext(text(formData, "next")));
+  redirect(needsCode ? "/login/verify" : next);
+}
+
+/** Second step of sign-in for accounts with two-step sign-in turned on. */
+export async function verifySignInCode(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const pending = await readPendingSignIn();
+  if (!pending) redirect("/login");
+  const result = await runAction(async () => {
+    const user = await verifyTwoFactorSignIn(pending.uid, text(formData, "code"));
+    await createSession(user.id, user.sessionVersion);
+    await clearPendingSignIn();
+  });
+  if (result?.error) return result;
+  redirect(safeNext(pending.next));
 }
 
 export async function forgotPassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -55,6 +78,17 @@ export async function resetPassword(_prev: ActionState, formData: FormData): Pro
   redirect("/login?reset=1");
 }
 
+/** Called by the button on the confirmation page; the emailed link alone never confirms an address. */
+export async function confirmEmail(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const token = text(formData, "token");
+  const result = await runAction(async () => {
+    if (!(await verifyEmailWithToken(token))) fail("This confirmation link is invalid or has expired. Log in and use \"Resend email\" to get a new one.");
+    revalidatePath("/", "layout");
+  });
+  if (result?.error) return result;
+  redirect(`/verify-email?token=${encodeURIComponent(token)}`);
+}
+
 export async function resendVerificationEmail(): Promise<ActionState> {
   return runAction(async () => {
     await resendVerification(await getCurrentUser());
@@ -64,5 +98,6 @@ export async function resendVerificationEmail(): Promise<ActionState> {
 
 export async function logout() {
   await destroySession();
+  await clearPendingSignIn();
   redirect("/");
 }

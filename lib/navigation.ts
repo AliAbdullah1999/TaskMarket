@@ -8,6 +8,7 @@ const NAVIGATION: Record<"CANDIDATE" | "EMPLOYER" | "ADMIN" | "LEGACY" | "GUEST"
     { href: "/dashboard", label: "Overview", icon: "overview" },
     { href: "/jobs", label: "Browse jobs", icon: "jobs" },
     { href: "/applications", label: "My applications", icon: "applications" },
+    { href: "/alerts", label: "Job alerts", icon: "alerts" },
     { href: "/profile", label: "My profile", icon: "profile" },
     { href: "/pricing", label: "Membership", icon: "plans" },
     { href: "/account", label: "Account settings", icon: "settings" },

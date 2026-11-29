@@ -2,14 +2,20 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { removeAccount, signOutAllDevices, updateAccount, updatePassword } from "@/app/actions/account";
 import { ActionForm, ConfirmSubmitButton, SubmitButton } from "@/components/action-form";
+import { TwoStepSettings } from "@/components/two-step-settings";
 import { Card, Field, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { CITIES } from "@/lib/constants";
+import { getTwoFactorState } from "@/lib/services/two-factor";
+import { adminTwoFactorRequired } from "@/lib/two-factor-policy";
 
 export const metadata: Metadata = { title: "Account settings" };
 
-export default async function AccountPage() {
+export default async function AccountPage(props: PageProps<"/account">) {
   const user = await requireUser();
+  const params = await props.searchParams;
+  const twoStep = await getTwoFactorState(user.id);
+  const twoStepNotice = typeof params["two-step"] === "string" ? params["two-step"] : undefined;
 
   return (
     <main className="mx-auto w-full max-w-4xl px-5 py-8 sm:px-6 sm:py-10">
@@ -56,6 +62,8 @@ export default async function AccountPage() {
             <div className="flex justify-end"><SubmitButton pendingLabel="Updating…">Update password</SubmitButton></div>
           </ActionForm>
         </Card>
+
+        <TwoStepSettings state={twoStep} required={user.userType === "ADMIN" && adminTwoFactorRequired()} notice={twoStepNotice} />
 
         <Card>
           <h2 className="text-lg font-bold text-slate-950">Security</h2>

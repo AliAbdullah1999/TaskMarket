@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cancelSubscriptionRequest, requestSubscription } from "@/app/actions/subscriptions";
+import { cancelSubscriptionRequest, payOnline, requestSubscription } from "@/app/actions/subscriptions";
 import { ActionForm, ConfirmSubmitButton, SubmitButton } from "@/components/action-form";
 import { Badge, Card, Field, Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
@@ -8,7 +8,9 @@ import { MEMBERSHIP_DAYS, PLANS, RENEWAL_WINDOW_DAYS } from "@/lib/constants";
 import { prisma } from "@/lib/db";
 import { getMembershipOverview } from "@/lib/entitlements";
 import { formatDate, formatPKR, membershipStatusMeta, planLabels } from "@/lib/format";
+import { safepayIsLive } from "@/lib/safepay";
 import { planForRole } from "@/lib/services/memberships";
+import { onlinePaymentEnabled } from "@/lib/services/payments";
 
 export const metadata: Metadata = { title: "Membership plans" };
 
@@ -37,7 +39,17 @@ function PlanCard({ plan, children }: { plan: Plan; children: React.ReactNode })
   );
 }
 
-export default async function PricingPage() {
+const paymentNotices: Record<string, { tone: "success" | "warning" | "info"; title: string; text: string }> = {
+  success: { tone: "success", title: "Payment received", text: "Thank you. Your membership is active and a confirmation email is on its way." },
+  pending: { tone: "warning", title: "We have not received your payment yet", text: "If you completed the payment, it can take a few minutes to reach us; your membership will start automatically and we will email you. If you did not finish paying, you can try again below. You are never charged twice for one attempt." },
+  cancelled: { tone: "info", title: "Payment cancelled", text: "Nothing was charged. You can try again whenever you are ready." },
+  unknown: { tone: "warning", title: "We could not find that payment", text: "Nothing was changed. If you paid and your membership is not active within a few minutes, contact support." },
+};
+
+export default async function PricingPage(props: PageProps<"/pricing">) {
+  const { payment } = await props.searchParams;
+  const paymentNotice = typeof payment === "string" ? paymentNotices[payment] : undefined;
+  const payOnlineEnabled = onlinePaymentEnabled();
   const user = await getCurrentUser();
   const paymentInstructions = process.env.PAYMENT_INSTRUCTIONS?.trim();
   const plan = user ? planForRole(user.userType) : null;
@@ -54,7 +66,7 @@ export default async function PricingPage() {
             </PlanCard>
           ))}
         </div>
-        <HowItWorks />
+        <HowItWorks online={payOnlineEnabled} />
       </main>
     );
   }
@@ -64,7 +76,8 @@ export default async function PricingPage() {
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
-      <PageHeader eyebrow="Membership" title={details.name} description="Upgrade when you need higher limits. Payment is made outside the app and confirmed by our team." />
+      <PageHeader eyebrow="Membership" title={details.name} description={payOnlineEnabled ? "Upgrade when you need higher limits. Pay by card and your membership starts straight away." : "Upgrade when you need higher limits. Payment is made outside the app and confirmed by our team."} />
+      {paymentNotice ? <Notice tone={paymentNotice.tone} title={paymentNotice.title} className="mb-6 max-w-3xl">{paymentNotice.text}</Notice> : null}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <PlanCard plan={details}>
           {overview.active ? (
@@ -90,8 +103,21 @@ export default async function PricingPage() {
               </ActionForm>
             </div>
           ) : null}
+          {overview.canRequest && payOnlineEnabled ? (
+            <div className={overview.active ? "mt-4" : ""}>
+              <ActionForm action={payOnline}>
+                <input type="hidden" name="plan" value={plan} />
+                <SubmitButton pendingLabel="Opening secure payment…">{overview.active ? "Renew" : "Pay"} {formatPKR(details.price)} by card</SubmitButton>
+              </ActionForm>
+              <p className="mt-3 text-xs leading-5 text-slate-500">
+                You pay on the secure page of our payment provider, Safepay. We never see or store your card number. Your membership starts as soon as the payment is confirmed.
+                {safepayIsLive() ? "" : " Test mode: only Safepay test cards work and no money is taken."}
+              </p>
+              <p className="mb-3 mt-6 border-t border-slate-100 pt-5 text-sm font-semibold text-slate-800">Paying by bank transfer, JazzCash or Easypaisa instead?</p>
+            </div>
+          ) : null}
           {overview.canRequest ? (
-            <ActionForm action={requestSubscription} className={`space-y-4 ${overview.active ? "mt-4" : ""}`} resetOnSuccess>
+            <ActionForm action={requestSubscription} className={`space-y-4 ${overview.active && !payOnlineEnabled ? "mt-4" : ""}`} resetOnSuccess>
               <input type="hidden" name="plan" value={plan} />
               {paymentInstructions ? (
                 <Notice title="How to pay"><p className="whitespace-pre-line">{paymentInstructions}</p></Notice>
@@ -101,7 +127,7 @@ export default async function PricingPage() {
               <Field label="Payment reference (optional)" hint="If you have already paid by bank transfer, JazzCash or Easypaisa, enter the transaction ID.">
                 <input name="reference" maxLength={100} placeholder="e.g. TRX-12345678" className={inputClass} />
               </Field>
-              <SubmitButton pendingLabel="Submitting…">{overview.active ? "Request renewal" : `Request ${details.name}`}</SubmitButton>
+              <SubmitButton variant={payOnlineEnabled ? "secondary" : "primary"} pendingLabel="Submitting…">{overview.active ? "Request renewal" : `Request ${details.name}`}</SubmitButton>
             </ActionForm>
           ) : null}
         </PlanCard>
@@ -133,12 +159,24 @@ export default async function PricingPage() {
           )}
         </Card>
       </div>
-      <HowItWorks />
+      <HowItWorks online={payOnlineEnabled} />
     </main>
   );
 }
 
-function HowItWorks() {
+function HowItWorks({ online }: { online: boolean }) {
+  if (online) {
+    return (
+      <section className="mt-8 max-w-3xl rounded-[22px] border border-[#e7eae5] bg-white p-5 text-sm leading-6 text-slate-600">
+        <h2 className="font-semibold text-slate-900">How membership works</h2>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>Pay by card on our payment provider&apos;s secure page. Your membership starts as soon as the payment is confirmed and lasts {MEMBERSHIP_DAYS} days.</li>
+          <li>Prefer a bank transfer, JazzCash or Easypaisa? Submit a plan request instead; an administrator confirms your payment and activates the membership.</li>
+          <li>Nothing renews automatically and your card is not saved. Benefits end when the period ends; you can renew in the last {RENEWAL_WINDOW_DAYS} days.</li>
+        </ol>
+      </section>
+    );
+  }
   return (
     <section className="mt-8 max-w-3xl rounded-[22px] border border-[#e7eae5] bg-white p-5 text-sm leading-6 text-slate-600">
       <h2 className="font-semibold text-slate-900">How membership works</h2>

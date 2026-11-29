@@ -12,7 +12,7 @@ export const OPEN_APPLICATION_STATUSES: ApplicationStatus[] = ["SUBMITTED", "REV
 
 export async function submitApplication(
   actor: Actor | null,
-  input: { jobId: string; coverLetter: string },
+  input: { jobId: string; coverLetter: string; includeCv?: boolean },
   now = new Date(),
 ) {
   if (!actor) fail("Please log in to apply.");
@@ -44,8 +44,11 @@ export async function submitApplication(
         fail("You have used all 3 free applications for this month. Upgrade to Candidate Pro to keep applying.");
       }
 
+      // The CV is shared only when the candidate asked for it and actually has one.
+      const cvShared = Boolean(input.includeCv) && Boolean(await tx.candidateCv.findUnique({ where: { userId: actor.id }, select: { id: true } }));
+
       return tx.jobApplication.create({
-        data: { jobId: job.id, candidateId: actor.id, employerId: job.employerId, coverLetter: coverLetter || null },
+        data: { jobId: job.id, candidateId: actor.id, employerId: job.employerId, coverLetter: coverLetter || null, cvShared },
         select: { id: true, jobId: true },
       });
     }, "Your application could not be submitted because your application count changed. Please try again.");

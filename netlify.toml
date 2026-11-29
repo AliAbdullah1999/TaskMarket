@@ -1,0 +1,11 @@
+# Netlify build settings. Netlify detects Next.js and runs it with its Next.js runtime;
+# secrets are set in the Netlify dashboard (Site configuration > Environment variables), never here.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"

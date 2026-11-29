@@ -64,6 +64,7 @@ export async function applyToJob(_prev: ActionState, formData: FormData): Promis
     const application = await submitApplication(await getCurrentUser(), {
       jobId: text(formData, "jobId"),
       coverLetter: text(formData, "coverLetter"),
+      includeCv: formData.get("includeCv") === "on",
     });
     revalidateJobViews(application.jobId);
     return "Application submitted. You can track its status from My applications.";

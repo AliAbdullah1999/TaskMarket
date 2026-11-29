@@ -1,5 +1,6 @@
 import { prisma } from "../db";
 import { fail } from "../errors";
+import { assertSingleLine } from "../text";
 import type { Actor } from "./jobs";
 
 export function parseSkills(raw: string) {
@@ -34,6 +35,8 @@ export async function saveCandidateProfile(actor: Actor | null, input: Candidate
   const skills = parseSkills(input.skills);
   const { experienceYears, isPublic } = input;
   if (headline.length > 120) fail("Headline must be 120 characters or fewer.");
+  assertSingleLine(headline, "Headline");
+  for (const skill of skills) assertSingleLine(skill, "Each skill");
   if (summary.length > 2000) fail("Summary must be 2,000 characters or fewer.");
   if (skills.length > 20 || skills.some((skill) => skill.length > 40)) fail("Add up to 20 skills, each 40 characters or fewer.");
   if (Number.isNaN(experienceYears) || (experienceYears !== null && (experienceYears < 0 || experienceYears > 60))) {
@@ -61,6 +64,8 @@ export async function saveEmployerProfile(actor: Actor | null, input: EmployerPr
   const description = input.description.trim();
   if (companyName.length < 2 || companyName.length > 120) fail("Company name must be between 2 and 120 characters.");
   if (industry.length > 100) fail("Industry must be 100 characters or fewer.");
+  assertSingleLine(companyName, "Company name");
+  assertSingleLine(industry, "Industry");
   if (description.length > 2000) fail("Company description must be 2,000 characters or fewer.");
   if (website && (website.length > 200 || !/^https:\/\/[^\s/$.?#][^\s]*\.[^\s]+$/i.test(website))) {
     fail("Enter a valid https:// company website.");

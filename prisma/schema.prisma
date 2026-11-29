@@ -24,6 +24,14 @@ model User {
   termsAcceptedAt       DateTime?
   /// When the user proved they control this email address (verification link or password reset).
   emailVerifiedAt       DateTime?
+  /// Authenticator-app secret, encrypted (lib/totp.ts). Set when setup starts; in force once totpEnabledAt is set.
+  totpSecret            String?
+  /// When two-step sign-in was turned on. Null means sign-in needs only the password.
+  totpEnabledAt         DateTime?
+  /// Time step of the last accepted code, so a code cannot be used twice.
+  totpLastCounter       Int?
+  /// SHA-256 hashes of the single-use recovery codes that have not been used yet.
+  totpRecoveryHashes    String[]          @default([])
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
   candidateProfile      CandidateProfile?
@@ -37,6 +45,61 @@ model User {
   authTokens            AuthToken[]
   invitationsSent       JobInvitation[]   @relation("InvitationsSent")
   invitationsReceived   JobInvitation[]   @relation("InvitationsReceived")
+  candidateCv           CandidateCv?
+  jobAlerts             JobAlert[]
+  payments              Payment[]
+}
+
+/// One online checkout for a membership. The membership is created only when the payment
+/// provider confirms, server to server, that the money was received. No card data is stored.
+model Payment {
+  id             String           @id @default(cuid())
+  userId         String
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan           SubscriptionPlan
+  /// Whole rupees, taken from the plan catalogue when the checkout was started.
+  amount         Int
+  provider       String
+  /// The provider's reference for this checkout (Safepay tracker token).
+  providerRef    String?          @unique
+  status         PaymentStatus    @default(PENDING)
+  /// The membership this payment activated.
+  subscriptionId String?          @unique
+  subscription   Subscription?    @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  paidAt         DateTime?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// A candidate's CV (one PDF). Kept in its own table so the file bytes are only ever
+/// loaded by the download routes, and stored in the database so no file storage is needed.
+model CandidateCv {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fileName  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// A job search a candidate saved. New matching listings are emailed once a day.
+model JobAlert {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  keyword       String?
+  category      String?
+  city          String?
+  /// Listings published after this moment have not been emailed for this alert yet.
+  lastCheckedAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
 }
 
 model CandidateProfile {
@@ -104,6 +167,8 @@ model JobApplication {
   employerId  String
   employer    User              @relation("EmployerReviews", fields: [employerId], references: [id], onDelete: Cascade)
   coverLetter String?
+  /// The candidate chose to include their CV, so this employer may download it.
+  cvShared    Boolean           @default(false)
   status      ApplicationStatus @default(SUBMITTED)
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
@@ -131,6 +196,7 @@ model Subscription {
   reviewNote            String?
   /// When the "your membership ends soon" email was sent, so it is sent only once.
   renewalReminderSentAt DateTime?
+  payment               Payment?
   createdAt             DateTime           @default(now())
   updatedAt             DateTime           @updatedAt
 
@@ -240,6 +306,12 @@ enum ApplicationStatus {
 enum SubscriptionPlan {
   CANDIDATE_PRO
   EMPLOYER_GROWTH
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
 }
 
 enum SubscriptionStatus {
