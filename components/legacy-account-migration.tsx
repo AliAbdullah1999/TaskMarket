@@ -19,7 +19,7 @@ export function LegacyAccountMigration({ user }: { user: CurrentUser }) {
       </Card>
       <div className="grid gap-5 md:grid-cols-2">
         <Card className="flex flex-col">
-          <span className="text-sm font-semibold uppercase tracking-wide text-emerald-700">For job seekers</span>
+          <span className="text-sm font-semibold uppercase tracking-wide text-brand">For job seekers</span>
           <h2 className="mt-3 text-2xl font-bold text-slate-950">I’m looking for a job</h2>
           <p className="mt-3 flex-1 text-sm leading-6 text-slate-600">
             Create a candidate profile, browse vacancies, apply for jobs, and track employer responses. Your profile will be private until you choose to share it.

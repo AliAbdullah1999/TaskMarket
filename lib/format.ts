@@ -16,7 +16,16 @@ export function formatDate(date: Date | null | undefined, withTime = false) {
   }).format(date);
 }
 
-type Tone = "green" | "amber" | "red" | "blue" | "slate";
+/** "Today", "Yesterday", "5 days ago", then the date. For how recently a job was posted. */
+export function formatPostedAgo(date: Date, now = new Date()) {
+  const days = Math.floor((now.getTime() - date.getTime()) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 30) return `${days} days ago`;
+  return formatDate(date);
+}
+
+type Tone ="green" | "amber" | "red" | "blue" | "slate";
 
 export const toneClasses: Record<Tone, string> = {
   green: "bg-emerald-50 text-emerald-700 ring-emerald-200",
@@ -42,6 +51,16 @@ export const applicationStatusMeta: Record<string, { label: string; tone: Tone }
   HIRED: { label: "Hired", tone: "green" },
   REJECTED: { label: "Not selected", tone: "red" },
   WITHDRAWN: { label: "Withdrawn", tone: "slate" },
+};
+
+/** What each status means for the candidate and what, if anything, they should do next. */
+export const applicationStatusGuidance: Record<string, string> = {
+  SUBMITTED: "The employer has your application and has not started reviewing it yet. Nothing more is needed from you.",
+  REVIEWING: "The employer is reviewing your application. If they message you or invite you to interview, you will be emailed and can reply from this page.",
+  SHORTLISTED: "You are on the shortlist. Expect a message or an interview invitation next; you will be emailed when it arrives.",
+  HIRED: "The employer marked you as hired. They will contact you directly about the offer and start date.",
+  REJECTED: "The employer decided not to move forward with you for this role. The decision is final for this job; other roles are still open to you.",
+  WITHDRAWN: "You withdrew this application. The employer can no longer download your CV or documents.",
 };
 
 export const membershipStatusMeta: Record<string, { label: string; tone: Tone }> = {

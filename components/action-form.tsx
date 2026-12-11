@@ -17,11 +17,14 @@ export function ActionForm({
   children,
   className,
   resetOnSuccess = false,
+  id,
 }: {
   action: Action;
   children: React.ReactNode;
   className?: string;
   resetOnSuccess?: boolean;
+  /** Lets fields elsewhere on the page join this form with the `form` attribute. */
+  id?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const formRef = useRef<HTMLFormElement>(null);
@@ -33,6 +36,7 @@ export function ActionForm({
   return (
     <form
       ref={formRef}
+      id={id}
       className={className}
       onSubmit={(event) => {
         event.preventDefault();
@@ -52,8 +56,8 @@ export function FormMessage({ state }: { state: ActionState }) {
   return (
     <p
       role={state.error ? "alert" : "status"}
-      className={`mt-3 rounded-xl px-3 py-2 text-sm ${
-        state.error ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"
+      className={`mt-3 rounded-lg px-3 py-2 text-sm ${
+        state.error ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-brand"
       }`}
     >
       {state.error ?? state.success}
@@ -74,8 +78,8 @@ export function SubmitButton({
 }) {
   const pending = useContext(PendingContext);
   const styles = {
-    primary: "bg-[#176b52] text-white shadow-emerald-950/10 hover:bg-[#10543f]",
-    secondary: "border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50",
+    primary: "bg-brand text-white hover:bg-brand-strong",
+    secondary: "border border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50",
     danger: "border border-rose-200 bg-white text-rose-700 hover:bg-rose-50",
     dark: "bg-slate-900 text-white hover:bg-slate-700",
   }[variant];
@@ -83,7 +87,7 @@ export function SubmitButton({
     <button
       type="submit"
       disabled={pending}
-      className={`inline-flex items-center justify-center rounded-full px-5 py-3 text-sm font-semibold shadow-sm transition hover:-translate-y-px disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0 ${styles} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${styles} ${className}`}
     >
       {pending ? (pendingLabel ?? "Working…") : children}
     </button>
@@ -108,7 +112,7 @@ export function ConfirmSubmitButton({
   const pending = useContext(PendingContext);
   const confirmStyles = variant === "danger"
     ? "bg-rose-700 text-white hover:bg-rose-800"
-    : "bg-[#176b52] text-white hover:bg-[#10543f]";
+    : "bg-brand text-white hover:bg-brand-strong";
 
   return (
     <>
@@ -116,7 +120,7 @@ export function ConfirmSubmitButton({
         type="button"
         disabled={pending}
         onClick={() => dialogRef.current?.showModal()}
-        className={`inline-flex items-center justify-center rounded-full border px-5 py-3 text-sm font-semibold shadow-sm transition hover:-translate-y-px disabled:cursor-wait disabled:opacity-60 disabled:hover:translate-y-0 ${
+        className={`inline-flex min-h-11 items-center justify-center rounded-lg border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${
           variant === "danger"
             ? "border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
             : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -128,7 +132,7 @@ export function ConfirmSubmitButton({
         ref={dialogRef}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-message`}
-        className="m-auto w-[min(92vw,28rem)] rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/40"
+        className="m-auto w-[min(92vw,28rem)] rounded-lg border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/40"
       >
         <div className="p-6">
           <h2 id={`${id}-title`} className="text-lg font-bold">{title}</h2>
@@ -137,7 +141,7 @@ export function ConfirmSubmitButton({
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="inline-flex min-h-10 items-center rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
@@ -145,7 +149,7 @@ export function ConfirmSubmitButton({
               type="submit"
               disabled={pending}
               onClick={() => dialogRef.current?.close()}
-              className={`inline-flex min-h-10 items-center rounded-full px-4 py-2 text-sm font-semibold disabled:cursor-wait disabled:opacity-60 ${confirmStyles}`}
+              className={`inline-flex min-h-10 items-center rounded-lg px-4 py-2 text-sm font-semibold disabled:cursor-wait disabled:opacity-60 ${confirmStyles}`}
             >
               {confirmLabel}
             </button>

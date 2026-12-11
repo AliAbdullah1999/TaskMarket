@@ -7,7 +7,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: ["/", "/jobs", "/pricing", "/terms", "/privacy"],
-      disallow: ["/admin", "/account", "/dashboard", "/applications", "/candidates", "/profile", "/jobs/new", "/jobs/manage", "/api", "/reset-password", "/verify-email"],
+      disallow: ["/admin", "/account", "/billing", "/dashboard", "/applications", "/candidates", "/profile", "/jobs/new", "/jobs/manage", "/api", "/reset-password", "/verify-email"],
     },
     sitemap: appUrl("/sitemap.xml"),
   };

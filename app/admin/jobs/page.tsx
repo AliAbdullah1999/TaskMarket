@@ -64,30 +64,30 @@ export default async function AdminJobsPage(props: PageProps<"/admin/jobs">) {
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
-      <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800">← Admin console</Link>
+      <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand">← Admin console</Link>
       <PageHeader
         eyebrow="Operations"
         title="Job listings"
         description={`${total.toLocaleString()} matching listings. Remove listings that break the listing rules; the employer is emailed the reason and the action is logged.`}
       />
       <form className="mb-6 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} maxLength={100} placeholder="Title, description, company or employer email" aria-label="Search job listings" className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm sm:max-w-sm" />
-        <select name="status" defaultValue={filter} aria-label="Status" className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm">
+        <input name="q" defaultValue={q} maxLength={100} placeholder="Title, description, company or employer email" aria-label="Search job listings" className="min-h-11 flex-1 rounded-lg border border-slate-200 bg-white px-4 text-sm sm:max-w-sm" />
+        <select name="status" defaultValue={filter} aria-label="Status" className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm">
           {FILTERS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
-        <button type="submit" className="min-h-11 rounded-full bg-[#176b52] px-5 text-sm font-semibold text-white">Filter</button>
+        <button type="submit" className="min-h-11 rounded-lg bg-brand px-5 text-sm font-semibold text-white">Filter</button>
       </form>
       {jobs.length === 0 ? (
         <EmptyState title="No listings found" description="Try a different search or filter." />
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-[24px] border border-[#e7eae5] bg-white">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-line bg-white shadow-card">
           {jobs.map((job) => {
             const status = jobStatusMeta(job, now);
             return (
               <li key={job.id} className="grid gap-4 px-5 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
-                    <Link href={`/jobs/${job.id}`} className="hover:text-emerald-800">{job.title}</Link>
+                    <Link href={`/jobs/${job.id}`} className="hover:text-brand">{job.title}</Link>
                     <Badge tone={status.tone}>{status.label}</Badge>
                     {job.employer.status !== "ACTIVE" ? <Badge tone="red">employer {job.employer.status.toLowerCase()}</Badge> : null}
                   </p>

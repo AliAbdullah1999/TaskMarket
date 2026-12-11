@@ -5,6 +5,8 @@ import { notifyRenewalDue } from "../notifications";
 import { purgeExpiredRateLimits } from "../rate-limit";
 import { addDays } from "../time";
 import { sendJobAlertDigests } from "./alerts";
+import { sendAutoRejectionEmails } from "./applications";
+import { sendInterviewReminders } from "./interviews";
 import { reconcilePayments } from "./payments";
 import { purgeExpiredTokens } from "./recovery";
 
@@ -50,5 +52,7 @@ export async function runDailyMaintenance(now = new Date()) {
   }
   const jobAlertEmails = await sendJobAlertDigests(now);
   const { confirmedPayments } = await reconcilePayments(now);
-  return { expiredMemberships, purgedTokens, renewalReminders, jobAlertEmails, confirmedPayments };
+  const autoRejectionEmails = await sendAutoRejectionEmails(now);
+  const interviewReminders = await sendInterviewReminders(now);
+  return { expiredMemberships, purgedTokens, renewalReminders, jobAlertEmails, confirmedPayments, autoRejectionEmails, interviewReminders };
 }

@@ -80,8 +80,9 @@ export async function getEmployerJobAllowance(db: Db, employerId: string, now = 
 export async function getCandidateApplicationAllowance(db: Db, candidateId: string, now = new Date()) {
   const [isPro, used] = await Promise.all([
     hasActivePlan(db, candidateId, "CANDIDATE_PRO", now),
-    // Every application in the PKT calendar month counts, whatever its later status.
-    db.jobApplication.count({ where: { candidateId, createdAt: { gte: pktMonthStart(now) } } }),
+    // Every application in the PKT calendar month counts, whatever its later status, except
+    // those a knockout question rejected automatically (unless the employer reconsidered).
+    db.jobApplication.count({ where: { candidateId, createdAt: { gte: pktMonthStart(now) }, autoRejectedAt: null } }),
   ]);
   const limit = isPro ? null : FREE_APPLICATION_LIMIT;
   return {
@@ -95,6 +96,11 @@ export async function getCandidateApplicationAllowance(db: Db, candidateId: stri
 }
 
 export function canSearchCandidates(db: Db, employerId: string, now = new Date()) {
+  return hasActivePlan(db, employerId, "EMPLOYER_GROWTH", now);
+}
+
+/** Bulk status updates and the advanced applicant filters (skills, experience, screening answers, rating). */
+export function canUseAdvancedReview(db: Db, employerId: string, now = new Date()) {
   return hasActivePlan(db, employerId, "EMPLOYER_GROWTH", now);
 }
 

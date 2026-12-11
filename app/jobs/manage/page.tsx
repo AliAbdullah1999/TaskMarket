@@ -56,7 +56,7 @@ export default async function ManageJobsPage(props: PageProps<"/jobs/manage">) {
             key={item.value}
             href={item.value ? `/jobs/manage?status=${item.value}` : "/jobs/manage"}
             aria-current={filter === item.value ? "page" : undefined}
-            className="inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 aria-[current=page]:border-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-900"
+            className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 hover:bg-slate-50 aria-[current=page]:border-brand aria-[current=page]:bg-emerald-50 aria-[current=page]:text-brand-strong"
           >
             {item.label}
           </Link>
@@ -69,7 +69,7 @@ export default async function ManageJobsPage(props: PageProps<"/jobs/manage">) {
           <EmptyState title="Start your hiring journey" description="Publish your first role to reach candidates and receive applications." href="/jobs/new" cta="Post a job" />
         )
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-[24px] border border-[#e7eae5] bg-white shadow-[0_8px_28px_rgba(23,35,31,0.045)]">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-line bg-white shadow-card shadow-xs">
           {jobs.map((job) => {
             const status = jobStatusMeta(job, now);
             const newCount = job.applications.length;
@@ -77,7 +77,7 @@ export default async function ManageJobsPage(props: PageProps<"/jobs/manage">) {
               <li key={job.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={`/jobs/${job.id}`} className="font-semibold text-slate-900 hover:text-emerald-700">{job.title}</Link>
+                    <Link href={`/jobs/${job.id}`} className="font-semibold text-slate-900 hover:text-brand">{job.title}</Link>
                     <Badge tone={status.tone}>{status.label}</Badge>
                     {newCount ? <Badge tone="amber">{newCount} new</Badge> : null}
                   </div>

@@ -1,5 +1,5 @@
 import type { Prisma, SubscriptionPlan } from "@prisma/client";
-import { MEMBERSHIP_DAYS, RENEWAL_WINDOW_DAYS } from "../constants";
+import { MEMBERSHIP_DAYS, PLAN_PRICES, RENEWAL_WINDOW_DAYS } from "../constants";
 import { prisma } from "../db";
 import { activeMembershipWhere } from "../entitlements";
 import { fail } from "../errors";
@@ -140,6 +140,8 @@ export async function reviewMembershipRequest(
         data: {
           status: "ACTIVE",
           paymentReference,
+          // The catalogue price on the day the payment is confirmed; it is what the receipt shows.
+          amount: PLAN_PRICES[request.plan],
           currentPeriodStart: start,
           currentPeriodEnd: end,
           reviewedAt: now,

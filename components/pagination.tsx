@@ -20,7 +20,7 @@ export function Pagination({
     const qs = query.toString();
     return qs ? `${basePath}?${qs}` : basePath;
   };
-  const linkClass = "inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50";
+  const linkClass = "inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50";
   return (
     <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center justify-center gap-3">
       {page > 1 ? <Link href={href(page - 1)} className={linkClass}>← Previous</Link> : null}

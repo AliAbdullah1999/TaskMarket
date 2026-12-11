@@ -9,6 +9,9 @@ export const PLAN_PRICES = {
 export const FREE_APPLICATION_LIMIT = 3;
 export const FREE_ACTIVE_JOB_LIMIT = 1;
 export const GROWTH_ACTIVE_JOB_LIMIT = 5;
+/** Screening questions per job. Checked when the questions are saved, not afterwards. */
+export const FREE_QUESTION_LIMIT = 3;
+export const GROWTH_QUESTION_LIMIT = 10;
 
 /** Memberships and job listings both run for 30 days. */
 export const MEMBERSHIP_DAYS = 30;
@@ -40,11 +43,17 @@ export const PLANS = {
     description: "Hire for more roles at once, search candidates who have shared their profiles, and invite them to apply.",
     benefits: [
       `Up to ${GROWTH_ACTIVE_JOB_LIMIT} active job listings`,
+      `Up to ${GROWTH_QUESTION_LIMIT} screening questions per job, with automatic rejection on knockout answers`,
+      "Filter applicants by skills, experience, screening answers and rating, and update them in bulk",
       "Search candidate profiles shared with employers",
       "Invite candidates you find to apply to your jobs",
     ],
     freeName: "Employer Free",
-    freeBenefits: [`${FREE_ACTIVE_JOB_LIMIT} active job listing at a time`],
+    freeBenefits: [
+      "Private notes and star ratings on every applicant",
+      `${FREE_ACTIVE_JOB_LIMIT} active job listing at a time`,
+      `Up to ${FREE_QUESTION_LIMIT} screening questions per job, with knockout answers flagged for you`,
+    ],
   },
 } as const;
 

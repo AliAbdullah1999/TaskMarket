@@ -1,22 +1,53 @@
 import Image from "next/image";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CategoryIcon } from "@/components/category-icon";
-import { JobCard } from "@/components/job-card";
+import { JobCard, JobList } from "@/components/job-card";
+import { Icon, buttonClass, inputClass } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
-import { JOB_CATEGORIES } from "@/lib/constants";
+import { CITIES, JOB_CATEGORIES } from "@/lib/constants";
 import { prisma } from "@/lib/db";
 import { publicJobWhere } from "@/lib/entitlements";
-import { redirect } from "next/navigation";
+
+/** Counts are shown on the home page only once they are large enough to reassure a visitor. */
+const SHOW_COUNT_FROM = 25;
+
+const candidateSteps = [
+  ["Create your profile", "Add your experience, skills and CV once."],
+  ["Search open roles", "Filter by title, field or city, and save a search as an email alert."],
+  ["Apply and track", "Follow every application from applied to hired in one place."],
+];
+
+const employerSteps = [
+  ["Set up your company", "Create an employer account and company profile."],
+  ["Publish a job", "Describe the role, the requirements and the salary range."],
+  ["Review applicants", "Shortlist, reject or hire, and candidates are told automatically."],
+];
+
+function Steps({ steps }: { steps: string[][] }) {
+  return (
+    <ol className="mt-5 space-y-4">
+      {steps.map(([title, description], index) => (
+        <li key={title} className="flex gap-3.5">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-line text-xs font-semibold text-slate-700 tabular-nums">{index + 1}</span>
+          <div>
+            <p className="text-sm font-semibold text-slate-900">{title}</p>
+            <p className="mt-0.5 text-sm leading-6 text-slate-600">{description}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default async function Home() {
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
 
   const now = new Date();
-  const [openJobs, employers, candidates, jobs] = await Promise.all([
+  const [openJobs, employers, jobs] = await Promise.all([
     prisma.job.count({ where: publicJobWhere(now) }),
-    prisma.user.count({ where: { userType: "EMPLOYER" } }),
-    prisma.user.count({ where: { userType: "CANDIDATE" } }),
+    prisma.user.count({ where: { userType: "EMPLOYER", status: "ACTIVE" } }),
     prisma.job.findMany({
       where: publicJobWhere(now),
       orderBy: { createdAt: "desc" },
@@ -27,179 +58,111 @@ export default async function Home() {
       },
     }),
   ]);
+  const facts = [
+    openJobs >= SHOW_COUNT_FROM ? `${openJobs.toLocaleString()} open jobs` : null,
+    employers >= SHOW_COUNT_FROM ? `${employers.toLocaleString()} employers hiring` : null,
+    "Free to join",
+    "Your contact details stay private",
+  ].filter((fact): fact is string => Boolean(fact));
+
   return (
     <main>
-      <section className="bg-[radial-gradient(ellipse_at_top_left,_#e7f1e9,_#fafbf8_58%,_#f1f5f0)]">
-        <div className="mx-auto grid max-w-7xl gap-12 px-5 py-16 sm:px-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-16 lg:py-24">
+      <section className="border-b border-line bg-white">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-14 lg:py-20">
           <div>
-            <span className="inline-flex rounded-full border border-emerald-900/10 bg-white/75 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-900 shadow-sm">
-              Careers and hiring across Pakistan
-            </span>
-            <h1 className="mt-6 max-w-2xl text-[2.7rem] font-bold leading-[1.06] tracking-[-0.045em] text-slate-950 sm:text-5xl lg:text-[4.25rem]">
+            <p className="text-sm font-medium text-brand">Jobs and hiring across Pakistan</p>
+            <h1 className="mt-3 max-w-xl text-4xl font-semibold leading-[1.1] tracking-tight text-slate-950 sm:text-5xl">
               Find work that moves your career forward.
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8">
-              Explore opportunities, present your skills, and apply in one place. Employers can reach talent and manage every application from a single dashboard.
+            <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+              Search open roles, apply with your profile and CV, and track every application. Employers publish jobs and manage applicants in one place.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/jobs" className="rounded-full bg-[#176b52] px-6 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-950/15 hover:-translate-y-0.5 hover:bg-[#10543f]">
-                Explore jobs
-              </Link>
-              <Link
-                href="/signup?role=EMPLOYER"
-                className="rounded-full border border-slate-200/90 bg-white/80 px-6 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:border-slate-300 hover:bg-white"
-              >
-                Hire talent
-              </Link>
-            </div>
-            <p className="mt-5 text-xs font-medium tracking-wide text-slate-500">Free to join <span className="mx-1.5 text-emerald-700">·</span> Pakistan-focused <span className="mx-1.5 text-emerald-700">·</span> Built for both sides of hiring</p>
-            <dl className="mt-9 grid max-w-xl grid-cols-3 gap-3">
-              {[
-                ["Employers", employers.toLocaleString()],
-                ["Candidates", candidates.toLocaleString()],
-                ["Coverage", "Nationwide"],
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-2xl border border-white/80 bg-white/75 p-3.5 shadow-sm">
-                  <dt className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">{label}</dt>
-                  <dd className="mt-1.5 text-lg font-bold tracking-tight text-slate-950">{value}</dd>
-                </div>
+
+            <form action="/jobs" role="search" className="mt-8 grid max-w-xl gap-2 rounded-xl border border-line bg-surface-muted p-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
+              <input name="q" maxLength={100} placeholder="Job title, skill or company" aria-label="Search jobs" className={inputClass} />
+              <select name="city" defaultValue="" aria-label="Location" className={inputClass}>
+                <option value="">All locations</option>
+                {CITIES.map((city) => <option key={city}>{city}</option>)}
+              </select>
+              <button type="submit" className={buttonClass.primary}><Icon name="search" />Search</button>
+            </form>
+
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
+              {facts.map((fact) => (
+                <li key={fact} className="inline-flex items-center gap-1.5"><Icon name="check" className="h-4 w-4 text-brand" />{fact}</li>
               ))}
-            </dl>
+            </ul>
+            <p className="mt-6 text-sm text-slate-600">
+              Hiring? <Link href="/signup?role=EMPLOYER" className="font-semibold text-brand hover:underline">Post a job for free</Link>
+            </p>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[580px] pb-6 pl-6 sm:pb-8 sm:pl-8">
-            <div aria-hidden="true" className="absolute bottom-0 left-0 h-[85%] w-[85%] rounded-[32px] bg-[#d6e8dc]" />
-            <Image
-              src="/images/home-hero.jpg"
-              alt="A young professional working on her laptop in a bright office"
-              width={1400}
-              height={788}
-              priority
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="relative aspect-[4/3.4] w-full rounded-[28px] object-cover object-[35%_center] shadow-[0_24px_70px_rgba(29,55,43,0.18)]"
-            />
-            <div className="absolute right-3 top-6 flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-lg shadow-emerald-950/10 backdrop-blur sm:-right-4">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-100 text-emerald-700" aria-hidden="true">✓</span>
-              <span>
-                <span className="block text-sm font-bold text-slate-900">Application shortlisted</span>
-                <span className="block text-xs text-slate-500">Track every update in one place</span>
-              </span>
-            </div>
-            <div className="absolute bottom-0 right-6 rounded-2xl bg-white/95 px-5 py-4 shadow-lg shadow-emerald-950/10 backdrop-blur sm:right-10">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-500">Open jobs now</span>
-              <span className="mt-1 block text-2xl font-bold tracking-tight text-[#176b52]">{openJobs.toLocaleString()}</span>
-            </div>
-          </div>
+          <Image
+            src="/images/home-hero.jpg"
+            alt="A young professional working on her laptop in a bright office"
+            width={1400}
+            height={788}
+            priority
+            sizes="(min-width: 1024px) 520px, 100vw"
+            className="aspect-[4/3] w-full rounded-xl object-cover object-[35%_center]"
+          />
         </div>
       </section>
 
-      {jobs.length ? (
-        <section className="mx-auto max-w-7xl px-5 py-16 sm:px-6">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Recently posted</p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Latest opportunities</h2>
-            </div>
-            <Link href="/jobs" className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">View all jobs →</Link>
-          </div>
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {jobs.map((job) => <JobCard key={job.id} job={job} />)}
-          </div>
-        </section>
-      ) : (
-        <section className="mx-auto max-w-7xl px-5 py-16 sm:px-6">
-          <div className="rounded-[28px] border border-dashed border-slate-300 bg-white/80 px-6 py-14 text-center">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-950">Be among the first to post or apply</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Create a candidate profile or join as an employer to get started.</p>
-            <Link href="/signup" className="mt-6 inline-flex rounded-full bg-[#176b52] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#10543f]">Create an account</Link>
-          </div>
-        </section>
-      )}
-
-      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">Explore by field</p>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Find roles in your industry</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">Start with a field that matches your experience, then discover opportunities across Pakistan.</p>
-          </div>
-          <Link href="/jobs" className="text-sm font-semibold text-emerald-700 hover:text-emerald-900">Browse all jobs →</Link>
+      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-6">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Latest jobs</h2>
+          <Link href="/jobs" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-strong">View all jobs<Icon name="arrow-right" /></Link>
         </div>
+        {jobs.length ? (
+          <JobList>{jobs.map((job) => <JobCard key={job.id} job={job} />)}</JobList>
+        ) : (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+            <h3 className="text-base font-semibold tracking-tight text-slate-950">Be among the first to post or apply</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Create a candidate profile or join as an employer to get started.</p>
+            <Link href="/signup" className={`${buttonClass.primary} mt-5`}>Create an account</Link>
+          </div>
+        )}
+      </section>
+
+      <section className="mx-auto max-w-7xl px-5 pb-14 sm:px-6">
+        <h2 className="mb-5 text-2xl font-semibold tracking-tight text-slate-950">Browse by field</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {JOB_CATEGORIES.map((category) => (
             <Link
               key={category}
               href={`/jobs?category=${encodeURIComponent(category)}`}
-              className="group flex items-center justify-between rounded-2xl border border-[#e7eae5] bg-white px-5 py-4 text-sm font-semibold text-slate-800 shadow-[0_4px_16px_rgba(23,35,31,0.035)] hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-emerald-50/70"
+              className="group flex items-center gap-3 rounded-lg border border-line bg-white px-4 py-3.5 text-sm font-medium text-slate-800 hover:border-slate-300 hover:bg-surface-muted"
             >
-              <span className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#edf5ef] text-emerald-800 group-hover:bg-white">
-                  <CategoryIcon category={category} />
-                </span>
-                {category}
-              </span>
-              <span aria-hidden="true" className="text-lg text-slate-400 group-hover:text-emerald-700">→</span>
+              <CategoryIcon category={category} className="h-5 w-5 text-slate-500 group-hover:text-brand" />
+              <span className="flex-1">{category}</span>
+              <Icon name="arrow-right" className="h-4 w-4 text-slate-300 group-hover:text-brand" />
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-6">
-        <div className="mb-6">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">A clear path forward</p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">One platform, two ways to move ahead</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Whether you&apos;re looking for your next role or building a team, get started in a few simple steps.</p>
-        </div>
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="rounded-[24px] border border-[#e7eae5] bg-white p-6 shadow-[0_8px_28px_rgba(23,35,31,0.045)] sm:p-7">
-            <Image src="/images/home-candidates.jpg" alt="A candidate shaking hands with a hiring manager after an interview" width={1400} height={788} sizes="(min-width: 1024px) 560px, 100vw" className="mb-6 aspect-[16/9] w-full rounded-[18px] object-cover" />
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-800">For candidates</p>
-            <h3 className="mt-3 text-xl font-bold tracking-tight text-slate-950">Take the next step in your career</h3>
-            <ol className="mt-5 space-y-4">
-              {[
-                ["01", "Create your profile", "Share your experience and skills with a career profile."],
-                ["02", "Explore open roles", "Search opportunities by title, field, or location."],
-                ["03", "Apply and stay organized", "Submit applications and follow their progress from your dashboard."],
-              ].map(([number, title, description]) => (
-                <li key={number} className="flex gap-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#edf5ef] text-xs font-bold text-emerald-900">{number}</span>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{title}</p>
-                    <p className="mt-1 text-sm leading-5 text-slate-600">{description}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <Link href="/signup?role=CANDIDATE" className="mt-6 inline-flex rounded-full bg-[#176b52] px-5 py-3 text-sm font-semibold text-white hover:bg-[#10543f]">
-              Build your profile
-            </Link>
-          </div>
-          <div className="rounded-[24px] border border-[#e7eae5] bg-white p-6 shadow-[0_8px_28px_rgba(23,35,31,0.045)] sm:p-7">
-            <Image src="/images/home-employers.jpg" alt="A hiring team collaborating around a table with laptops" width={1400} height={933} sizes="(min-width: 1024px) 560px, 100vw" className="mb-6 aspect-[16/9] w-full rounded-[18px] object-cover" />
-            <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-800">For employers</p>
-            <h3 className="mt-3 text-xl font-bold tracking-tight text-slate-950">Find the people your team needs</h3>
-            <ol className="mt-5 space-y-4">
-              {[
-                ["01", "Set up your company", "Create an employer account to manage your hiring."],
-                ["02", "Publish a job", "Share the role, requirements, and location with candidates."],
-                ["03", "Review applicants", "Keep applications moving from your hiring dashboard."],
-              ].map(([number, title, description]) => (
-                <li key={number} className="flex gap-4">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-50 text-xs font-bold text-sky-900">{number}</span>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900">{title}</p>
-                    <p className="mt-1 text-sm leading-5 text-slate-600">{description}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <Link href="/signup?role=EMPLOYER" className="mt-6 inline-flex rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-700">
-              Start hiring
-            </Link>
+      <section className="border-t border-line bg-white">
+        <div className="mx-auto max-w-7xl px-5 py-14 sm:px-6">
+          <h2 className="text-2xl font-semibold tracking-tight text-slate-950">How it works</h2>
+          <div className="mt-6 grid gap-5 lg:grid-cols-2">
+            <div className="rounded-xl border border-line p-6 sm:p-7">
+              <Image src="/images/home-candidates.jpg" alt="A candidate shaking hands with a hiring manager after an interview" width={1400} height={788} sizes="(min-width: 1024px) 560px, 100vw" className="mb-6 aspect-[16/9] w-full rounded-lg object-cover" />
+              <p className="text-sm font-medium text-brand">For candidates</p>
+              <h3 className="mt-1.5 text-xl font-semibold tracking-tight text-slate-950">Take the next step in your career</h3>
+              <Steps steps={candidateSteps} />
+              <Link href="/signup?role=CANDIDATE" className={`${buttonClass.primary} mt-6`}>Build your profile</Link>
+            </div>
+            <div className="rounded-xl border border-line p-6 sm:p-7">
+              <Image src="/images/home-employers.jpg" alt="A hiring team collaborating around a table with laptops" width={1400} height={933} sizes="(min-width: 1024px) 560px, 100vw" className="mb-6 aspect-[16/9] w-full rounded-lg object-cover" />
+              <p className="text-sm font-medium text-brand">For employers</p>
+              <h3 className="mt-1.5 text-xl font-semibold tracking-tight text-slate-950">Find the people your team needs</h3>
+              <Steps steps={employerSteps} />
+              <Link href="/signup?role=EMPLOYER" className={`${buttonClass.dark} mt-6`}>Start hiring</Link>
+            </div>
           </div>
         </div>
       </section>
-
     </main>
   );
 }

@@ -91,8 +91,10 @@ export const safepay: PaymentGateway = {
 
   async fetchPaymentState(reference) {
     if (!TRACKER_PATTERN.test(reference)) return "unpaid";
-    const payment = (await request("GET", `/reporter/api/v1/payments/${encodeURIComponent(reference)}`)) as { tracker?: { state?: unknown } } | null;
-    return payment?.tracker?.state === "TRACKER_ENDED" ? "paid" : "unpaid";
+    // The reporter returns the tracker itself: { token, state, ... } (checked against the sandbox, December 2026).
+    const tracker = (await request("GET", `/reporter/api/v1/payments/${encodeURIComponent(reference)}`)) as { token?: unknown; state?: unknown } | null;
+    // Paid only when Safepay names this exact payment and says it has ended.
+    return tracker?.token === reference && tracker.state === "TRACKER_ENDED" ? "paid" : "unpaid";
   },
 };
 

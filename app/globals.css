@@ -1,33 +1,52 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f8f6f1;
-  --foreground: #14231c;
-  --surface: #ffffff;
-  --accent: #1f5d45;
-  --accent-dark: #174936;
-}
-
+/*
+ * Design tokens. Every colour used by pages and components comes from here or from
+ * Tailwind's slate scale (text and neutral borders) and the status colours
+ * (emerald, amber, rose, sky) used by badges and notices.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "Courier New", ui-monospace, monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "Courier New", monospace;
+
+  /* Page and surfaces */
+  --color-background: #f6f7f5;
+  --color-foreground: #14231c;
+  --color-surface-muted: #f7f8f6;
+  --color-surface-sunken: #f0f2ee;
+  --color-line: #e3e6e1;
+  --color-ink: #10241d;
+
+  /* Brand green: buttons, links, active states */
+  --color-brand: #176b52;
+  --color-brand-strong: #10543f;
+  --color-brand-ink: #1f4a39;
+  --color-brand-soft: #e8f0ea;
+  --color-brand-soft-strong: #d9e6dc;
+
+  /* Depth: one quiet shadow for cards, one for menus that float above the page */
+  --shadow-card: 0 1px 2px rgb(16 36 29 / 0.05);
+  --shadow-menu: 0 12px 32px -8px rgb(16 36 29 / 0.18), 0 2px 6px rgb(16 36 29 / 0.06);
 }
 
 html {
   scroll-behavior: smooth;
-  background: var(--background);
+  background: var(--color-background);
 }
 
 body {
   min-height: 100vh;
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-background);
+  color: var(--color-foreground);
   font-family: var(--font-sans);
-  font-feature-settings: "ss01" on;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 button,
@@ -36,8 +55,7 @@ a {
     color 0.15s ease,
     background-color 0.15s ease,
     border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    transform 0.15s ease;
+    box-shadow 0.15s ease;
 }
 
 button:not(:disabled) {
@@ -50,13 +68,13 @@ a {
 }
 
 ::selection {
-  background: #cde9dc;
-  color: #123d30;
+  background: var(--color-brand-soft-strong);
+  color: var(--color-brand-strong);
 }
 
 :focus-visible {
-  outline: 3px solid #70b89b;
-  outline-offset: 3px;
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -71,24 +89,4 @@ a {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
-}
-
-/* Star picker: inputs are rendered 5→1 in a row-reverse flex, so "this star and
-   every lower one" is the checked label plus its following siblings. */
-.star-rating label {
-  color: #cbd5e1;
-}
-.star-rating label:has(:checked),
-.star-rating label:has(:checked) ~ label,
-.star-rating:hover label:hover,
-.star-rating:hover label:hover ~ label {
-  color: #f59e0b;
-}
-.star-rating:hover label:not(:hover):not(:hover ~ label) {
-  color: #cbd5e1;
-}
-.star-rating label:has(:focus-visible) {
-  outline: 2px solid #10b981;
-  outline-offset: 2px;
-  border-radius: 4px;
 }

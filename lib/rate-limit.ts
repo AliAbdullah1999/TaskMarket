@@ -31,6 +31,12 @@ export const RATE_LIMITS = {
   jobAlertChange: { limit: 20, windowSeconds: 60 * 60 },
   /** Invitations one employer may send to candidates per day. */
   candidateInvites: { limit: 30, windowSeconds: 24 * 60 * 60 },
+  /** Messages one member may send across all their conversations. */
+  messageSend: { limit: 30, windowSeconds: 10 * 60 },
+  /** Interview proposals, counter-proposals and cancellations by one member. Each one emails the other side. */
+  interviewChange: { limit: 30, windowSeconds: 60 * 60 },
+  /** Reports of messages by one member. Each one is read by an administrator. */
+  messageReport: { limit: 10, windowSeconds: 24 * 60 * 60 },
 } satisfies Record<string, RateLimitRule>;
 
 /** Keys never contain raw emails or addresses; they are hashed first. */

@@ -22,13 +22,13 @@ export function CvUpload({ cv }: { cv: { fileName: string; size: string; uploade
   return (
     <div>
       {cv ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e2e7e0] bg-[#f8faf7] p-4" data-cv-file={cv.fileName}>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-muted p-4" data-cv-file={cv.fileName}>
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold text-slate-900">{cv.fileName}</p>
             <p className="mt-0.5 text-xs text-slate-500">{cv.size} · uploaded {cv.uploaded}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <a href="/profile/cv" className="inline-flex min-h-10 items-center rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Download</a>
+            <a href="/profile/cv" className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Download</a>
             <button
               type="button"
               disabled={busy}
@@ -38,7 +38,7 @@ export function CvUpload({ cv }: { cv: { fileName: string; size: string; uploade
                 setLast("remove");
                 startTransition(() => remove());
               }}
-              className="inline-flex min-h-10 items-center rounded-full border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex min-h-10 items-center rounded-lg border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60"
             >
               {removing ? "Removing…" : "Remove"}
             </button>
@@ -69,12 +69,12 @@ export function CvUpload({ cv }: { cv: { fileName: string; size: string; uploade
           name="cv"
           type="file"
           accept="application/pdf,.pdf"
-          className="min-w-0 flex-1 text-sm text-slate-700 file:mr-3 file:rounded-full file:border-0 file:bg-[#e8eee6] file:px-4 file:py-2 file:text-sm file:font-semibold file:text-[#244d3b] hover:file:bg-[#dbe5d8]"
+          className="min-w-0 flex-1 text-sm text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-soft file:px-4 file:py-2 file:text-sm file:font-semibold file:text-brand-ink hover:file:bg-brand-soft-strong"
         />
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#176b52] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#10543f] disabled:cursor-wait disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-strong disabled:cursor-wait disabled:opacity-60"
         >
           {uploading ? "Uploading…" : cv ? "Replace CV" : "Upload CV"}
         </button>

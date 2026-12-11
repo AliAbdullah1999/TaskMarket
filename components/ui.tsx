@@ -2,9 +2,45 @@ import Link from "next/link";
 import { initials, toneClasses } from "@/lib/format";
 
 export const inputClass =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none placeholder:text-slate-400 transition focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100/70";
+  "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-brand focus:ring-4 focus:ring-brand/15";
 
-export const labelClass = "mb-2 block text-sm font-semibold text-slate-700";
+export const labelClass = "mb-1.5 block text-sm font-medium text-slate-800";
+
+/**
+ * The one definition of how buttons look. Use it for links that act as buttons;
+ * form buttons use SubmitButton, which shares these shapes.
+ */
+const buttonBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold";
+export const buttonClass = {
+  primary: `${buttonBase} bg-brand text-white shadow-sm hover:bg-brand-strong active:translate-y-px`,
+  secondary: `${buttonBase} border border-slate-300 bg-white text-slate-800 shadow-card hover:border-slate-400 hover:bg-slate-50 active:translate-y-px`,
+  dark: `${buttonBase} bg-slate-900 text-white shadow-sm hover:bg-slate-700 active:translate-y-px`,
+};
+
+const iconPaths = {
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  "arrow-right": <path d="M5 12h14M13 6l6 6-6 6" />,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+  pin: <><path d="M12 21s-7-6.1-7-11a7 7 0 0 1 14 0c0 4.9-7 11-7 11Z" /><circle cx="12" cy="10" r="2.5" /></>,
+  briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  wallet: <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M16 14.5h2" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>,
+  file: <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /></>,
+  message: <path d="M4 5h16v11H9l-5 4z" />,
+  "chevron-down": <path d="m6 9 6 6 6-6" />,
+  inbox: <><path d="M4 13 6.5 5h11L20 13v6H4z" /><path d="M4 13h5a3 3 0 0 0 6 0h5" /></>,
+  users: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6v1" /></>,
+} as const;
+
+/** Small line icons drawn inline, so no icon font or external file is loaded. */
+export function Icon({ name, className = "h-4 w-4" }: { name: keyof typeof iconPaths; className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`}>
+      {iconPaths[name]}
+    </svg>
+  );
+}
 
 export function Field({
   label,
@@ -21,7 +57,7 @@ export function Field({
     <label className={`block ${className}`}>
       <span className={labelClass}>{label}</span>
       {children}
-      {hint ? <span className="mt-1 block text-xs text-slate-500">{hint}</span> : null}
+      {hint ? <span className="mt-1.5 block text-xs leading-5 text-slate-500">{hint}</span> : null}
     </label>
   );
 }
@@ -35,7 +71,7 @@ export function Badge({ tone, children }: { tone: keyof typeof toneClasses; chil
     slate: "bg-slate-500",
   }[tone];
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${toneClasses[tone]}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${toneClasses[tone]}`}>
       <span aria-hidden="true" className={`mr-1.5 h-1.5 w-1.5 rounded-full ${dotClasses}`} />
       {children}
     </span>
@@ -43,7 +79,7 @@ export function Badge({ tone, children }: { tone: keyof typeof toneClasses; chil
 }
 
 export function Card({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {
-  return <div id={id} className={`rounded-[24px] border border-[#e7eae5] bg-white p-6 shadow-[0_8px_28px_rgba(23,35,31,0.045)] ${className}`}>{children}</div>;
+  return <div id={id} className={`rounded-xl border border-line bg-white p-6 shadow-card ${className}`}>{children}</div>;
 }
 
 export function PageHeader({
@@ -58,24 +94,31 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-9 flex flex-wrap items-end justify-between gap-5">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
       <div>
-        <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">{eyebrow}</p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-[2.15rem]">{title}</h1>
-        {description ? <p className="mt-3 max-w-2xl text-[15px] leading-7 text-slate-600">{description}</p> : null}
+        <p className="text-sm font-medium text-brand">{eyebrow}</p>
+        <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-950 sm:text-[1.75rem]">{title}</h1>
+        {description ? <p className="mt-2 max-w-2xl text-[15px] leading-7 text-slate-600">{description}</p> : null}
       </div>
       {action}
     </div>
   );
 }
 
-export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
-  const sizes = { sm: "h-9 w-9 text-xs", md: "h-12 w-12 text-sm", lg: "h-16 w-16 text-lg" }[size];
+export function Avatar({ name, size = "md" }: { name: string; size?: "xs" | "sm" | "md" | "lg" }) {
+  const sizes = { xs: "h-8 w-8 text-[11px]", sm: "h-9 w-9 text-xs", md: "h-12 w-12 text-sm", lg: "h-16 w-16 text-lg" }[size];
   return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 font-bold text-white ${sizes}`}
-      aria-hidden
-    >
+    <div className={`flex shrink-0 items-center justify-center rounded-full bg-brand-soft font-semibold text-brand-ink ${sizes}`} aria-hidden>
+      {initials(name)}
+    </div>
+  );
+}
+
+/** Square monogram that stands in for a company logo. */
+export function CompanyMark({ name, size = "md" }: { name: string; size?: "md" | "lg" }) {
+  const sizes = { md: "h-11 w-11 text-sm", lg: "h-14 w-14 text-base" }[size];
+  return (
+    <div className={`flex shrink-0 items-center justify-center rounded-lg border border-line bg-surface-muted font-semibold text-slate-700 ${sizes}`} aria-hidden>
       {initials(name)}
     </div>
   );
@@ -83,14 +126,11 @@ export function Avatar({ name, size = "md" }: { name: string; size?: "sm" | "md"
 
 export function EmptyState({ title, description, href, cta }: { title: string; description: string; href?: string; cta?: string }) {
   return (
-    <div className="rounded-[24px] border border-dashed border-slate-300 bg-white/75 px-6 py-12 text-center">
-      <h3 className="text-lg font-bold tracking-tight text-slate-900">{title}</h3>
+    <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+      <span className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-surface-sunken text-slate-500"><Icon name="inbox" className="h-5 w-5" /></span>
+      <h3 className="text-base font-semibold tracking-tight text-slate-900">{title}</h3>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">{description}</p>
-      {href && cta ? (
-        <Link href={href} className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#176b52] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#10543f]">
-          {cta}
-        </Link>
-      ) : null}
+      {href && cta ? <Link href={href} className={`${buttonClass.primary} mt-5`}>{cta}</Link> : null}
     </div>
   );
 }
@@ -104,23 +144,18 @@ const noticeTones = {
 
 export function Notice({ tone = "info", title, children, className = "" }: { tone?: keyof typeof noticeTones; title?: string; children?: React.ReactNode; className?: string }) {
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-2xl border p-4 text-sm leading-6 ${noticeTones[tone]} ${className}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-lg border p-4 text-sm leading-6 ${noticeTones[tone]} ${className}`}>
       {title ? <p className="font-semibold">{title}</p> : null}
       {children ? <div className={title ? "mt-1" : ""}>{children}</div> : null}
     </div>
   );
 }
 
-export const buttonClass = {
-  primary: "inline-flex min-h-11 items-center justify-center rounded-full bg-[#176b52] px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#10543f]",
-  secondary: "inline-flex min-h-11 items-center justify-center rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50",
-};
-
 export function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-[22px] border border-[#e7eae5] bg-white p-5 shadow-[0_5px_20px_rgba(23,35,31,0.035)]">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">{label}</p>
-      <p className="mt-3 text-2xl font-bold tracking-tight text-slate-950">{value}</p>
+    <div className="rounded-xl border border-line bg-white shadow-card p-5 shadow-card">
+      <p className="text-sm font-medium text-slate-500">{label}</p>
+      <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-950 tabular-nums">{value}</p>
       {hint ? <p className="mt-1.5 text-xs leading-5 text-slate-500">{hint}</p> : null}
     </div>
   );

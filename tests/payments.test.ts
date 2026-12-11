@@ -7,7 +7,7 @@ import { hasActivePlan } from "../lib/entitlements";
 import { type PaymentGateway, safepay, safepayConfigured, verifySafepayWebhook } from "../lib/safepay";
 import { exportAccountData } from "../lib/services/accounts";
 import { requestMembership } from "../lib/services/memberships";
-import { confirmPayment, confirmPaymentByReference, confirmPaymentForMember, reconcilePayments, startCheckout } from "../lib/services/payments";
+import { confirmPayment, confirmPaymentByReference, confirmPaymentForMember, confirmReturnedPayment, reconcilePayments, startCheckout } from "../lib/services/payments";
 import { addDays } from "../lib/time";
 import { activateMembership, createUser, prisma, rejectsWith, resetDb } from "./helpers";
 
@@ -183,6 +183,9 @@ describe("confirming a payment", () => {
   test("the daily job picks up a member who paid and never came back, and closes abandoned checkouts", async () => {
     const paidLater = await checkout();
     const abandoned = await checkout();
+    // The database stamps createdAt with the real clock. Pin it to the test's "now", or the
+    // two-day cutoff below depends on the day the suite happens to run.
+    await prisma.payment.updateMany({ where: { id: { in: [paidLater.paymentId, abandoned.paymentId] } }, data: { createdAt: now } });
     paidLater.fake.paid.add(paidLater.reference);
     const gateway: PaymentGateway = {
       createCheckout: paidLater.fake.gateway.createCheckout,
@@ -233,7 +236,7 @@ describe("Safepay client", () => {
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       calls.push({ url, method: init?.method ?? "GET", headers: init?.headers as Record<string, string>, body: init?.body ? JSON.parse(String(init.body)) : undefined });
-      const data = url.endsWith("/order/payments/v3/") ? { tracker: { token: "track_0123456789abcdef", state } } : url.endsWith("/client/passport/v1/token") ? "tbt-token" : { tracker: { state } };
+      const data = url.endsWith("/order/payments/v3/") ? { tracker: { token: "track_0123456789abcdef", state } } : url.endsWith("/client/passport/v1/token") ? "tbt-token" : url.endsWith("track_0123456789abcdef") ? { token: "track_0123456789abcdef", state } : { token: "track_someone-elses-payment", state: "TRACKER_ENDED" };
       return new Response(JSON.stringify({ data }), { status: 200, headers: { "Content-Type": "application/json" } });
     }) as typeof fetch;
     try {
@@ -254,6 +257,8 @@ describe("Safepay client", () => {
       state = "TRACKER_ENDED";
       assert.equal(await safepay.fetchPaymentState("track_0123456789abcdef"), "paid");
       assert.equal(calls.at(-1)?.url, "https://sandbox.api.getsafepay.com/reporter/api/v1/payments/track_0123456789abcdef");
+      // An answer about a different payment is never accepted as proof for this one.
+      assert.equal(await safepay.fetchPaymentState("track_fedcba9876543210"), "unpaid");
       const before = calls.length;
       assert.equal(await safepay.fetchPaymentState("../../admin"), "unpaid");
       assert.equal(calls.length, before, "a malformed reference is never sent to the provider");
@@ -264,5 +269,49 @@ describe("Safepay client", () => {
         else process.env[name] = value;
       }
     }
+  });
+});
+
+describe("returning from the payment page", () => {
+  const none = { ids: [], references: [] };
+
+  test("the payment is found from a mangled id, the provider's reference, or the member's latest checkout", async () => {
+    for (const hints of [
+      (id: string) => ({ ids: [`${id}?tracker=track_x&sig=abc`], references: [] }),
+      (_id: string, reference: string) => ({ ids: [null, undefined, ""], references: [reference] }),
+      () => none,
+    ]) {
+      const member = await createUser("CANDIDATE");
+      const fake = fakeGateway();
+      const checkout = await startCheckout(member, { plan: "CANDIDATE_PRO" }, now, fake.gateway);
+      const { providerRef } = await prisma.payment.findUniqueOrThrow({ where: { id: checkout.paymentId } });
+      assert.equal(await confirmReturnedPayment(member, hints(checkout.paymentId, providerRef!), now, fake.gateway), "pending");
+      fake.paid.add(providerRef!);
+      assert.equal(await confirmReturnedPayment(member, hints(checkout.paymentId, providerRef!), now, fake.gateway), "paid");
+      assert.equal(await hasActivePlan(prisma, member.id, "CANDIDATE_PRO", now), true);
+    }
+  });
+
+  test("another member's payment is never confirmed for, or by, someone else", async () => {
+    const payer = await createUser("CANDIDATE");
+    const other = await createUser("CANDIDATE");
+    const fake = fakeGateway();
+    const checkout = await startCheckout(payer, { plan: "CANDIDATE_PRO" }, now, fake.gateway);
+    const { providerRef } = await prisma.payment.findUniqueOrThrow({ where: { id: checkout.paymentId } });
+    fake.paid.add(providerRef!);
+    assert.equal(await confirmReturnedPayment(other, { ids: [checkout.paymentId], references: [providerRef] }, now, fake.gateway), "unknown");
+    assert.equal(await confirmReturnedPayment(null, { ids: [checkout.paymentId], references: [] }, now, fake.gateway), "unknown");
+    assert.equal(await prisma.subscription.count(), 0);
+  });
+
+  test("with nothing to go on, old checkouts are not picked up and an unpaid one activates nothing", async () => {
+    const member = await createUser("CANDIDATE");
+    const fake = fakeGateway();
+    await startCheckout(member, { plan: "CANDIDATE_PRO" }, now, fake.gateway);
+    // The checkout row is stamped with the real clock, so the window is measured from it.
+    const created = new Date();
+    assert.equal(await confirmReturnedPayment(member, none, addDays(created, 1), fake.gateway), "unknown");
+    assert.equal(await confirmReturnedPayment(member, none, created, fake.gateway), "pending");
+    assert.equal(await prisma.subscription.count(), 0);
   });
 });

@@ -40,7 +40,7 @@ export default function TermsPage() {
       <LegalSection id="candidates" title="4. Rules for candidates">
         <ul>
           <li>Your profile and applications must be truthful and describe your own experience and qualifications.</li>
-          <li>When you apply for a job, the employer receives your name, email address, city, career profile and cover letter, as described in our <Link href="/privacy" className="font-semibold text-emerald-800 hover:underline">Privacy Policy</Link>.</li>
+          <li>When you apply for a job, the employer receives your name, email address, city, career profile and cover letter, as described in our <Link href="/privacy" className="font-semibold text-brand hover:underline">Privacy Policy</Link>.</li>
           <li>You decide whether your profile appears in employer search. It is private unless you turn visibility on.</li>
           <li>Never pay an employer or anyone else for a job offer, interview or application. Genuine employers do not charge candidates. Report any listing that asks for payment.</li>
         </ul>
@@ -50,6 +50,7 @@ export default function TermsPage() {
         <ul>
           <li>Post only genuine vacancies for real positions that you are authorized to fill.</li>
           <li>Listings must be accurate about the role, location, employment type and pay, and must comply with the laws of Pakistan, including employment and anti-discrimination laws.</li>
+          <li>Screening questions must be relevant to the role. Do not ask about, or screen candidates out by, religion, gender, marital or family status, ethnicity, disability or any other characteristic protected by law.</li>
           <li>You must not charge candidates any fee, and you must not post listings for multi-level marketing, unlawful work, or anything misleading.</li>
           <li>Use candidate information only to assess and contact people about your own vacancies. Do not sell it, share it with third parties, or use it for marketing.</li>
           <li>Job listings stay open for {JOB_LISTING_DAYS} days unless you close them sooner. We may remove a listing that breaks these rules, and we will tell you why.</li>

@@ -4,7 +4,7 @@
  * memberships, sends renewal reminders and job alert emails, and re-checks payments.
  * Needs CRON_SECRET in the site's environment variables.
  */
-export default async () => {
+async function dailyMaintenance() {
   const base = (process.env.APP_URL || process.env.URL || "").replace(/\/+$/, "");
   const secret = process.env.CRON_SECRET;
   if (!base || !secret) {
@@ -14,6 +14,8 @@ export default async () => {
   const response = await fetch(`${base}/api/cron/daily`, { headers: { Authorization: `Bearer ${secret}` } });
   console.log(`[daily-maintenance] ${response.status} ${await response.text()}`);
   return new Response("Done", { status: response.ok ? 200 : 502 });
-};
+}
+
+export default dailyMaintenance;
 
 export const config = { schedule: "0 1 * * *" };

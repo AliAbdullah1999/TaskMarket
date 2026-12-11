@@ -79,8 +79,8 @@ export default async function AccountPage(props: PageProps<"/account">) {
           <h2 className="text-lg font-bold text-slate-950">Your data</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             Download a copy of everything we hold about you: account details, profile, applications, invitations, job listings and membership records. See our{" "}
-            <Link href="/privacy" className="font-semibold text-emerald-800 hover:underline">Privacy Policy</Link> and{" "}
-            <Link href="/terms" className="font-semibold text-emerald-800 hover:underline">Terms of Service</Link>.
+            <Link href="/privacy" className="font-semibold text-brand hover:underline">Privacy Policy</Link> and{" "}
+            <Link href="/terms" className="font-semibold text-brand hover:underline">Terms of Service</Link>.
           </p>
           <a href="/account/export" download className={`${buttonClass.secondary} mt-4`}>Download my data</a>
         </Card>

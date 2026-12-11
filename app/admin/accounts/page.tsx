@@ -54,25 +54,25 @@ export default async function AdminAccountsPage(props: PageProps<"/admin/account
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
-      <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800">← Admin console</Link>
+      <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand">← Admin console</Link>
       <PageHeader eyebrow="Operations" title="Accounts" description={`${total.toLocaleString()} matching accounts. Suspended users are signed out immediately and cannot log in.`} />
       <form className="mb-6 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} placeholder="Name, email or company" aria-label="Search accounts" className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm sm:max-w-xs" />
-        <select name="role" defaultValue={role} aria-label="Role" className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm">
+        <input name="q" defaultValue={q} placeholder="Name, email or company" aria-label="Search accounts" className="min-h-11 flex-1 rounded-lg border border-slate-200 bg-white px-4 text-sm sm:max-w-xs" />
+        <select name="role" defaultValue={role} aria-label="Role" className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm">
           <option value="">All roles</option>
           {ROLES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
-        <select name="status" defaultValue={status} aria-label="Status" className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm">
+        <select name="status" defaultValue={status} aria-label="Status" className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm">
           <option value="">Any status</option>
           <option value="ACTIVE">Active</option>
           <option value="SUSPENDED">Suspended</option>
         </select>
-        <button type="submit" className="min-h-11 rounded-full bg-[#176b52] px-5 text-sm font-semibold text-white">Filter</button>
+        <button type="submit" className="min-h-11 rounded-lg bg-brand px-5 text-sm font-semibold text-white">Filter</button>
       </form>
       {users.length === 0 ? (
         <EmptyState title="No accounts found" description="Try a different search or filter." />
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-[24px] border border-[#e7eae5] bg-white">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-line bg-white shadow-card">
           {users.map((user) => {
             const latest = user.subscriptions[0];
             const membership = latest ? membershipStatusMeta[latest.status === "ACTIVE" && latest.currentPeriodEnd && latest.currentPeriodEnd <= new Date() ? "EXPIRED" : latest.status] : null;
@@ -88,9 +88,9 @@ export default async function AdminAccountsPage(props: PageProps<"/admin/account
                       {user.status !== "ACTIVE" ? <Badge tone="red">{user.status.toLowerCase()}</Badge> : null}
                       {latest && membership ? <Badge tone={membership.tone}>{planLabels[latest.plan]}: {membership.label}</Badge> : null}
                     </p>
-                    <p className="mt-0.5 text-sm text-slate-500">{user.email} · joined {formatDate(user.createdAt)} · <span className="text-emerald-700">details</span></p>
+                    <p className="mt-0.5 text-sm text-slate-500">{user.email} · joined {formatDate(user.createdAt)} · <span className="text-brand">details</span></p>
                   </summary>
-                  <dl className="mt-3 grid gap-x-6 gap-y-1 rounded-xl bg-[#f8faf7] p-3 text-xs text-slate-600 sm:grid-cols-2">
+                  <dl className="mt-3 grid gap-x-6 gap-y-1 rounded-lg bg-surface-muted p-3 text-xs text-slate-600 sm:grid-cols-2">
                     <div><dt className="inline font-semibold">City: </dt><dd className="inline">{user.city ?? "—"}</dd></div>
                     <div><dt className="inline font-semibold">Phone: </dt><dd className="inline">{user.phone ?? "—"}</dd></div>
                     {user.businessName ? <div><dt className="inline font-semibold">Company: </dt><dd className="inline">{user.businessName}</dd></div> : null}

@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-verify/**",
+    ".netlify/**",
+    ".vercel/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

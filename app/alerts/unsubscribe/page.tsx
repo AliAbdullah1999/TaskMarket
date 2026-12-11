@@ -20,7 +20,7 @@ export default async function AlertUnsubscribePage(props: PageProps<"/alerts/uns
 
   return (
     <main className="mx-auto max-w-md px-5 py-14 sm:px-6 sm:py-20">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">Job alerts</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-brand">Job alerts</p>
       <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950">{done ? "Alerts stopped" : "Stop job alert emails"}</h1>
       {done ? (
         <>

@@ -6,7 +6,7 @@ import { Badge, EmptyState, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { expireLapsedMemberships } from "@/lib/entitlements";
-import { formatDate, membershipStatusMeta, planLabels } from "@/lib/format";
+import { formatDate, formatPKR, membershipStatusMeta, planLabels } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Membership history" };
 
@@ -35,20 +35,20 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
-      <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800">← Admin console</Link>
+      <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand">← Admin console</Link>
       <PageHeader eyebrow="Operations" title="Membership history" description={`${total.toLocaleString()} membership records.`} />
       <form className="mb-6 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} placeholder="Member name or email" aria-label="Search members" className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm sm:max-w-xs" />
-        <select name="status" defaultValue={status} aria-label="Status" className="min-h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm">
+        <input name="q" defaultValue={q} placeholder="Member name or email" aria-label="Search members" className="min-h-11 flex-1 rounded-lg border border-slate-200 bg-white px-4 text-sm sm:max-w-xs" />
+        <select name="status" defaultValue={status} aria-label="Status" className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm">
           <option value="">All statuses</option>
           {STATUSES.map((value) => <option key={value} value={value}>{membershipStatusMeta[value].label}</option>)}
         </select>
-        <button type="submit" className="min-h-11 rounded-full bg-[#176b52] px-5 text-sm font-semibold text-white">Filter</button>
+        <button type="submit" className="min-h-11 rounded-lg bg-brand px-5 text-sm font-semibold text-white">Filter</button>
       </form>
       {rows.length === 0 ? (
         <EmptyState title="No membership records" description="Try a different filter." />
       ) : (
-        <div className="overflow-x-auto rounded-[24px] border border-[#e7eae5] bg-white">
+        <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-card">
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
               <tr>
@@ -74,6 +74,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
                     <td className="px-4 py-3 text-xs">
                       <p>Member: {row.requestedReference ?? "—"}</p>
                       <p>Confirmed: {row.paymentReference ?? "—"}</p>
+                      {row.amount !== null ? <p>Amount: {formatPKR(row.amount)}{row.currentPeriodStart ? <> · <Link href={`/billing/receipts/${row.id}`} className="font-semibold text-brand hover:underline">Receipt</Link></> : null}</p> : null}
                     </td>
                     <td className="px-5 py-3 text-xs">
                       {row.reviewedAt ? <p>{formatDate(row.reviewedAt)} by {row.reviewedBy?.fullName ?? "—"}</p> : "—"}

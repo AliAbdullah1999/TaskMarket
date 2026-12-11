@@ -48,6 +48,12 @@ model User {
   candidateCv           CandidateCv?
   jobAlerts             JobAlert[]
   payments              Payment[]
+  applicationNotes      ApplicationNote[] @relation("ApplicationNotes")
+  candidateDocuments    CandidateDocument[]
+  messagesSent          ApplicationMessage[]
+  threadReads           MessageThreadRead[]
+  messageReports        MessageReport[]   @relation("ReportsFiled")
+  reportsResolved       MessageReport[]   @relation("ReportsResolved")
 }
 
 /// One online checkout for a membership. The membership is created only when the payment
@@ -88,6 +94,132 @@ model CandidateCv {
 }
 
 /// A job search a candidate saved. New matching listings are emailed once a day.
+/// An extra PDF a candidate keeps on their profile (certificate, portfolio, reference).
+/// Like the CV it lives in the database and is only loaded by the download routes.
+model CandidateDocument {
+  id        String                @id @default(cuid())
+  userId    String
+  user      User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// What the candidate calls it, e.g. "ACCA certificate". Shown to employers it is shared with.
+  label     String
+  fileName  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime              @default(now())
+  shares    ApplicationDocument[]
+
+  @@index([userId])
+}
+
+/// The candidate chose to include this document with this application, so its employer may download it.
+model ApplicationDocument {
+  applicationId String
+  application   JobApplication    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  documentId    String
+  document      CandidateDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([applicationId, documentId])
+  @@index([documentId])
+}
+
+/// One message in the private thread between the employer and the candidate of an application.
+model ApplicationMessage {
+  id            String         @id @default(cuid())
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  senderId      String
+  sender        User           @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  body          String
+  /// Set when an administrator removes the message after a report. The text is kept for
+  /// the audit trail but is no longer shown to either participant.
+  removedAt     DateTime?
+  createdAt     DateTime       @default(now())
+  reports       MessageReport[]
+
+  @@index([applicationId, createdAt])
+  @@index([senderId])
+}
+
+/// A participant's report of a message the other side sent. Administrators review it and
+/// see only the reported message, never the rest of the conversation.
+model MessageReport {
+  id             String             @id @default(cuid())
+  messageId      String
+  message        ApplicationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  reporterId     String
+  reporter       User               @relation("ReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  reason         String
+  status         ReportStatus       @default(OPEN)
+  resolvedById   String?
+  resolvedBy     User?              @relation("ReportsResolved", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt     DateTime?
+  resolutionNote String?
+  createdAt      DateTime           @default(now())
+
+  @@unique([messageId, reporterId])
+  @@index([status, createdAt])
+  @@index([reporterId])
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+  ACTIONED
+}
+
+/// When a participant last opened an application's thread. Messages from the other side
+/// that are newer than this are unread. Kept off JobApplication so reading a thread never
+/// touches the application's own updatedAt.
+model MessageThreadRead {
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  readAt        DateTime
+
+  @@id([applicationId, userId])
+  @@index([userId])
+}
+
+/// An interview for one application. The employer proposes time slots; the side named in
+/// `awaiting` either accepts one, answers with other times, or cancels.
+model Interview {
+  id              String          @id @default(cuid())
+  applicationId   String
+  application     JobApplication  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  status          InterviewStatus @default(PROPOSED)
+  /// While PROPOSED: who has to respond to the slots on the table.
+  awaiting        InterviewParty  @default(CANDIDATE)
+  mode            InterviewMode
+  durationMinutes Int
+  /// Address, phone number or meeting link, as typed by the employer.
+  location        String?
+  /// The employer's note to the candidate about the interview.
+  note            String?
+  /// Start of the accepted slot. Set when the interview is CONFIRMED.
+  scheduledAt     DateTime?
+  cancelledBy     InterviewParty?
+  cancelReason    String?
+  /// When the "your interview is coming up" email was sent. One reminder per interview.
+  reminderSentAt  DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  slots           InterviewSlot[]
+
+  @@index([applicationId, createdAt])
+  @@index([status, scheduledAt])
+}
+
+model InterviewSlot {
+  id          String         @id @default(cuid())
+  interviewId String
+  interview   Interview      @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  startsAt    DateTime
+  proposedBy  InterviewParty
+
+  @@index([interviewId, startsAt])
+}
+
 model JobAlert {
   id            String   @id @default(cuid())
   userId        String
@@ -153,9 +285,50 @@ model Job {
   invitations    JobInvitation[]
   /// Set when an administrator removes the listing (status ARCHIVED). Shown to the employer.
   removedReason  String?
+  questions      JobQuestion[]
 
   @@index([status, city, category, createdAt])
   @@index([employerId, status])
+}
+
+/// A screening question candidates answer when they apply. The set is frozen once the
+/// job has its first application (lib/services/screening.ts), so every applicant
+/// answered the same questions and no versioning is needed.
+model JobQuestion {
+  id              String              @id @default(cuid())
+  jobId           String
+  job             Job                 @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  position        Int
+  type            QuestionType
+  prompt          String
+  required        Boolean             @default(true)
+  /// The choices offered, for SINGLE_CHOICE and MULTIPLE_CHOICE only.
+  options         String[]            @default([])
+  knockoutAction  KnockoutAction      @default(NONE)
+  /// Answers that pass the knockout ("Yes"/"No", or some of `options`). Never sent to candidates.
+  acceptedAnswers String[]            @default([])
+  createdAt       DateTime            @default(now())
+  answers         ApplicationAnswer[]
+
+  @@index([jobId, position])
+}
+
+/// A candidate's answer to one screening question, written together with the application.
+model ApplicationAnswer {
+  id             String         @id @default(cuid())
+  applicationId  String
+  application    JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  questionId     String
+  question       JobQuestion    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  /// The answer to a SHORT_TEXT or LONG_TEXT question.
+  text           String?
+  /// "Yes"/"No", or the options chosen, for the other question types.
+  choices        String[]       @default([])
+  /// The answer did not match the question's accepted answers.
+  knockoutFailed Boolean        @default(false)
+
+  @@unique([applicationId, questionId])
+  @@index([questionId])
 }
 
 model JobApplication {
@@ -170,12 +343,43 @@ model JobApplication {
   /// The candidate chose to include their CV, so this employer may download it.
   cvShared    Boolean           @default(false)
   status      ApplicationStatus @default(SUBMITTED)
+  /// Outcome of the job's knockout questions. Null when the job had none.
+  screeningResult          ScreeningResult?
+  /// Set when a knockout question rejected the application as it was submitted. While set,
+  /// the application does not count toward the candidate's free monthly limit. Cleared if
+  /// the employer reconsiders it.
+  autoRejectedAt           DateTime?
+  /// When the daily maintenance run emailed the candidate about the automatic rejection.
+  autoRejectionEmailSentAt DateTime?
+  /// The employer's private 1–5 rating. Never selected for the candidate.
+  employerRating           Int?
+  answers     ApplicationAnswer[]
+  notes       ApplicationNote[]
+  documents   ApplicationDocument[]
+  messages    ApplicationMessage[]
+  threadReads MessageThreadRead[]
+  interviews  Interview[]
   createdAt   DateTime          @default(now())
   updatedAt   DateTime          @updatedAt
 
   @@unique([jobId, candidateId])
   @@index([candidateId, createdAt])
   @@index([employerId, status, createdAt])
+}
+
+/// An employer's private, dated note about an applicant. Kept in its own table so no
+/// candidate-facing query on JobApplication can pick it up by accident.
+model ApplicationNote {
+  id            String         @id @default(cuid())
+  applicationId String
+  application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User           @relation("ApplicationNotes", fields: [authorId], references: [id], onDelete: Cascade)
+  body          String
+  createdAt     DateTime       @default(now())
+
+  @@index([applicationId, createdAt])
+  @@index([authorId])
 }
 
 model Subscription {
@@ -188,6 +392,9 @@ model Subscription {
   requestedReference    String?
   /// Reference the administrator confirmed when approving.
   paymentReference      String?
+  /// Whole rupees charged for this period, recorded when it is activated. Null on
+  /// records that were never paid, and on periods activated before amounts were recorded.
+  amount                Int?
   currentPeriodStart    DateTime?
   currentPeriodEnd      DateTime?
   reviewedAt            DateTime?
@@ -301,6 +508,44 @@ enum ApplicationStatus {
   REJECTED
   HIRED
   WITHDRAWN
+}
+
+enum QuestionType {
+  SHORT_TEXT
+  LONG_TEXT
+  YES_NO
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+}
+
+enum KnockoutAction {
+  NONE
+  FLAG
+  REJECT
+}
+
+enum ScreeningResult {
+  PASSED
+  FLAGGED
+  AUTO_REJECTED
+}
+
+enum InterviewStatus {
+  PROPOSED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum InterviewParty {
+  EMPLOYER
+  CANDIDATE
+}
+
+enum InterviewMode {
+  VIDEO
+  PHONE
+  IN_PERSON
 }
 
 enum SubscriptionPlan {

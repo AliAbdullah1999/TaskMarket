@@ -16,6 +16,8 @@ const actionLabels: Record<string, string> = {
   ACCOUNT_SUSPENDED: "Suspended account",
   ACCOUNT_REACTIVATED: "Reactivated account",
   JOB_REMOVED: "Removed job listing",
+  MESSAGE_REMOVED: "Removed a reported message",
+  MESSAGE_REPORT_DISMISSED: "Dismissed a message report",
 };
 
 export default async function AdminPage() {
@@ -66,7 +68,7 @@ export default async function AdminPage() {
           <h2 className="text-lg font-bold tracking-tight text-slate-950">Membership requests</h2>
           <div className="flex items-center gap-3">
             <Badge tone={pending.length ? "amber" : "slate"}>{pending.length} awaiting review</Badge>
-            <Link href="/admin/memberships" className="text-sm font-semibold text-emerald-700 hover:underline">History →</Link>
+            <Link href="/admin/memberships" className="text-sm font-semibold text-brand hover:underline">History →</Link>
           </div>
         </div>
         {pending.length === 0 ? (
@@ -74,35 +76,41 @@ export default async function AdminPage() {
         ) : (
           <ul className="mt-4 divide-y divide-slate-100">
             {pending.map((request) => (
-              <li key={request.id} className="grid gap-4 py-5 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-end">
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
-                    {request.user.fullName}
-                    <Badge tone="slate">{request.user.userType.toLowerCase()}</Badge>
-                    {renewals.has(`${request.userId}:${request.plan}`) ? <Badge tone="blue">Renewal</Badge> : null}
-                    {request.user.status !== "ACTIVE" ? <Badge tone="red">{request.user.status.toLowerCase()}</Badge> : null}
-                  </p>
-                  <p className="text-sm text-slate-600">{request.user.email} · {planLabels[request.plan]}</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Requested {formatDate(request.createdAt, true)} · Member&apos;s reference: {request.requestedReference ?? "none provided"}
-                  </p>
+              <li key={request.id} className="py-5">
+                <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-slate-900">{request.user.fullName}</span>
+                      <Badge tone="slate">{request.user.userType.toLowerCase()}</Badge>
+                      {renewals.has(`${request.userId}:${request.plan}`) ? <Badge tone="blue">Renewal</Badge> : null}
+                      {request.user.status !== "ACTIVE" ? <Badge tone="red">{request.user.status.toLowerCase()}</Badge> : null}
+                    </div>
+                    <p className="mt-1 break-all text-sm text-slate-600">{request.user.email}</p>
+                  </div>
+                  <div className="text-sm sm:text-right">
+                    <p className="font-semibold text-slate-900">{planLabels[request.plan]}</p>
+                    <p className="mt-1 text-xs text-slate-500">Requested {formatDate(request.createdAt, true)}</p>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-end gap-3">
-                  <ActionForm action={reviewSubscription} className="flex flex-wrap items-end gap-2">
+                <p className="mt-2 text-xs text-slate-500">
+                  Member&apos;s reference: <span className="font-medium text-slate-700">{request.requestedReference ?? "none provided"}</span>
+                </p>
+                <div className="mt-4 grid gap-4 rounded-lg bg-slate-50 p-4 xl:grid-cols-2">
+                  <ActionForm action={reviewSubscription} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                     <input type="hidden" name="subscriptionId" value={request.id} />
                     <input type="hidden" name="decision" value="approve" />
-                    <label className="block text-xs font-medium text-slate-600">
+                    <label className="block min-w-0 text-xs font-medium text-slate-600">
                       Confirmed payment reference
-                      <input name="paymentReference" required minLength={3} maxLength={100} defaultValue={request.requestedReference ?? ""} placeholder="External transaction ID" className={`${inputClass} mt-1 min-w-56 py-2`} />
+                      <input name="paymentReference" required minLength={3} maxLength={100} defaultValue={request.requestedReference ?? ""} placeholder="External transaction ID" className={`${inputClass} mt-1`} />
                     </label>
                     <SubmitButton pendingLabel="Activating…">Confirm and activate</SubmitButton>
                   </ActionForm>
-                  <ActionForm action={reviewSubscription} className="flex flex-wrap items-end gap-2">
+                  <ActionForm action={reviewSubscription} className="grid grid-cols-1 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
                     <input type="hidden" name="subscriptionId" value={request.id} />
                     <input type="hidden" name="decision" value="reject" />
-                    <label className="block text-xs font-medium text-slate-600">
+                    <label className="block min-w-0 text-xs font-medium text-slate-600">
                       Rejection reason (shown to member)
-                      <input name="note" maxLength={500} placeholder="e.g. Payment not received" className={`${inputClass} mt-1 min-w-52 py-2`} />
+                      <input name="note" maxLength={500} placeholder="e.g. Payment not received" className={`${inputClass} mt-1`} />
                     </label>
                     <ConfirmSubmitButton title="Reject this request?" message={`${request.user.fullName}'s request for ${planLabels[request.plan]} will be rejected. They can submit a new request later.`} confirmLabel="Reject request">
                       Reject
@@ -119,8 +127,9 @@ export default async function AdminPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold tracking-tight text-slate-950">Recent administrative actions</h2>
           <div className="flex items-center gap-4">
-            <Link href="/admin/jobs" className="text-sm font-semibold text-emerald-700 hover:underline">Moderate jobs →</Link>
-            <Link href="/admin/accounts" className="text-sm font-semibold text-emerald-700 hover:underline">Manage accounts →</Link>
+            <Link href="/admin/reports" className="text-sm font-semibold text-brand hover:underline">Message reports →</Link>
+            <Link href="/admin/jobs" className="text-sm font-semibold text-brand hover:underline">Moderate jobs →</Link>
+            <Link href="/admin/accounts" className="text-sm font-semibold text-brand hover:underline">Manage accounts →</Link>
           </div>
         </div>
         {auditLog.length === 0 ? (

@@ -22,7 +22,7 @@ export default async function VerifyEmailPage(props: PageProps<"/verify-email">)
 
   return (
     <main className="mx-auto max-w-md px-5 py-14 sm:px-6 sm:py-20">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">Your account</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-brand">Your account</p>
       <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950">
         {state === "done" ? "Email confirmed" : state === "ready" ? "Confirm your email" : "Link not valid"}
       </h1>

@@ -87,6 +87,7 @@ export async function confirmPayment(paymentId: string, now = new Date(), gatewa
         userId: payment.userId,
         plan: payment.plan,
         status: "ACTIVE",
+        amount: payment.amount,
         paymentReference: `Safepay ${payment.providerRef}`,
         currentPeriodStart: start,
         currentPeriodEnd: end,
@@ -107,6 +108,43 @@ export async function confirmPaymentForMember(actor: Actor | null, paymentId: st
   if (!actor || !paymentId) return "unknown";
   const owned = await prisma.payment.findFirst({ where: { id: paymentId, userId: actor.id }, select: { id: true } });
   return owned ? confirmPayment(owned.id, now, gateway) : "unknown";
+}
+
+/** A checkout the member returns from is recent: the gateway's checkout token lasts one hour. */
+const RETURN_WINDOW_HOURS = 3;
+
+/**
+ * For the page the member returns to after paying. Gateways differ in how they hand the
+ * return address back (extra parameters appended, the original query rewritten), so the
+ * payment is found from whatever arrived: our own id, the gateway's reference, or failing
+ * both the member's most recent unfinished checkout. Every lookup is limited to payments
+ * that belong to the signed-in member, and the hints decide only which payment to ask
+ * the gateway about, never whether it was paid.
+ */
+export async function confirmReturnedPayment(
+  actor: Actor | null,
+  hints: { ids: (string | null | undefined)[]; references: (string | null | undefined)[] },
+  now = new Date(),
+  gateway: PaymentGateway = safepay,
+): Promise<PaymentOutcome> {
+  if (!actor) return "unknown";
+  // Our ids and the gateway's references are plain tokens; anything after one is noise added on the way back.
+  const clean = (values: (string | null | undefined)[]) => values.map((value) => /^[A-Za-z0-9_-]{8,100}/.exec(value?.trim() ?? "")?.[0]).filter((value): value is string => Boolean(value));
+  const ids = clean(hints.ids);
+  const references = clean(hints.references);
+  const named = ids.length || references.length
+    ? await prisma.payment.findFirst({
+        where: { userId: actor.id, OR: [...(ids.length ? [{ id: { in: ids } }] : []), ...(references.length ? [{ providerRef: { in: references } }] : [])] },
+        orderBy: { createdAt: "desc" },
+        select: { id: true },
+      })
+    : null;
+  const payment = named ?? await prisma.payment.findFirst({
+    where: { userId: actor.id, status: "PENDING", providerRef: { not: null }, createdAt: { gt: new Date(now.getTime() - RETURN_WINDOW_HOURS * 60 * 60 * 1000) } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  return payment ? confirmPayment(payment.id, now, gateway) : "unknown";
 }
 
 /** For the webhook: looks the payment up by the gateway's reference. */

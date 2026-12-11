@@ -66,7 +66,7 @@ async function PendingSetup({ state }: { state: Extract<TwoFactorState, { status
           <div className="mt-3 flex flex-wrap items-center gap-5">
             {/* A data: image generated on the server; nothing is fetched from another site. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt="QR code for your authenticator app" width={192} height={192} className="rounded-xl border border-slate-200 bg-white p-2" />
+            <img src={qr} alt="QR code for your authenticator app" width={192} height={192} className="rounded-lg border border-slate-200 bg-white p-2" />
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Setup key</p>
               <code data-setup-key={state.secret} className="mt-1 block break-all rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm text-slate-900">

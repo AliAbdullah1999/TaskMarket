@@ -37,7 +37,7 @@ export default async function CandidateProfilePage(props: PageProps<"/candidates
 
   return (
     <main className="mx-auto max-w-3xl px-5 py-8 sm:px-6 sm:py-10">
-      <Link href="/candidates" className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 hover:text-emerald-950">← Back to search</Link>
+      <Link href="/candidates" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:text-brand-strong">← Back to search</Link>
       <Card className="mt-4">
         <div className="flex items-center gap-4">
           <Avatar name={candidate.user.fullName} size="lg" />
@@ -60,7 +60,7 @@ export default async function CandidateProfilePage(props: PageProps<"/candidates
           <section className="mt-8">
             <h2 className="text-lg font-bold">Skills</h2>
             <div className="mt-3 flex flex-wrap gap-2">
-              {candidate.skills.map((skill) => <span key={skill} className="rounded-full bg-[#f3f5f1] px-3 py-1.5 text-sm font-medium text-slate-700">{skill}</span>)}
+              {candidate.skills.map((skill) => <span key={skill} className="rounded-full bg-surface-sunken px-3 py-1.5 text-sm font-medium text-slate-700">{skill}</span>)}
             </div>
           </section>
         ) : null}
@@ -78,7 +78,7 @@ export default async function CandidateProfilePage(props: PageProps<"/candidates
           <ul className="mt-4 space-y-1 text-sm text-slate-600">
             {invitations.map((item) => (
               <li key={item.jobId}>
-                ✓ Invited to <Link href={`/jobs/${item.job.id}`} className="font-semibold text-emerald-800 hover:underline">{item.job.title}</Link> on {formatDate(item.createdAt)}
+                ✓ Invited to <Link href={`/jobs/${item.job.id}`} className="font-semibold text-brand hover:underline">{item.job.title}</Link> on {formatDate(item.createdAt)}
               </li>
             ))}
           </ul>

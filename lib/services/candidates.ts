@@ -23,18 +23,42 @@ export const SEARCHABLE_CANDIDATE_WHERE: Prisma.CandidateProfileWhereInput = {
   user: { status: "ACTIVE", userType: "CANDIDATE", emailVerifiedAt: { not: null } },
 };
 
-export type CandidateSearch = { q?: string; city?: string; skill?: string; minExperience?: number | null; page?: number };
+export const CANDIDATE_SORTS = ["recent", "match", "experience"] as const;
+export type CandidateSort = (typeof CANDIDATE_SORTS)[number];
+export const MAX_SEARCH_SKILLS = 5;
+/** Ranking by number of matching skills is done in application code over at most this many profiles. */
+export const SKILL_RANK_SCAN_LIMIT = 1000;
+
+export type CandidateSearch = {
+  q?: string;
+  city?: string;
+  /** One skill, or several separated by commas. A profile matches when it has any of them. */
+  skill?: string;
+  minExperience?: number | null;
+  /** Defaults to "match" when several skills are given, otherwise "recent". */
+  sort?: string;
+  page?: number;
+};
+
+/** Splits the skill box into at most five distinct lower-case skills. */
+export function parseSkillTerms(value: string | undefined) {
+  const terms = (value ?? "").split(",").map((term) => term.trim().toLowerCase().slice(0, 40)).filter(Boolean);
+  return [...new Set(terms)].slice(0, MAX_SEARCH_SKILLS);
+}
 
 export async function searchCandidates(search: CandidateSearch) {
   const q = (search.q ?? "").trim().slice(0, 100);
-  const skill = (search.skill ?? "").trim().slice(0, 40);
+  const skills = parseSkillTerms(search.skill);
   const city = (search.city ?? "").trim();
   const minExperience = search.minExperience != null && search.minExperience > 0 ? Math.min(60, search.minExperience) : null;
+  const requested = (CANDIDATE_SORTS as readonly string[]).includes(search.sort ?? "") ? (search.sort as CandidateSort) : null;
+  // Ranking by matching skills only means something with two or more skills.
+  const sort: CandidateSort = skills.length > 1 ? requested ?? "match" : requested === "experience" ? "experience" : "recent";
 
   const filters: Prisma.CandidateProfileWhereInput[] = [SEARCHABLE_CANDIDATE_WHERE];
   if (city) filters.push({ user: { city } });
   if (minExperience !== null) filters.push({ experienceYears: { gte: minExperience } });
-  if (skill) filters.push({ skillsNormalized: { has: skill.toLowerCase() } });
+  if (skills.length) filters.push({ skillsNormalized: { hasSome: skills } });
   if (q) {
     filters.push({
       OR: [
@@ -46,18 +70,32 @@ export async function searchCandidates(search: CandidateSearch) {
     });
   }
   const where: Prisma.CandidateProfileWhereInput = { AND: filters };
+  const recentFirst: Prisma.CandidateProfileOrderByWithRelationInput[] = [{ updatedAt: "desc" }, { id: "asc" }];
 
   const total = await prisma.candidateProfile.count({ where });
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(Math.max(1, Math.floor(search.page ?? 1)), pageCount);
+  const skip = (page - 1) * PAGE_SIZE;
+
+  if (sort === "match") {
+    // Profiles with more of the requested skills come first; ties keep the most recently updated first.
+    const rows = await prisma.candidateProfile.findMany({ where, orderBy: recentFirst, take: SKILL_RANK_SCAN_LIMIT, select: { id: true, skillsNormalized: true } });
+    const count = (row: { skillsNormalized: string[] }) => skills.filter((term) => row.skillsNormalized.includes(term)).length;
+    const ids = rows.map((row) => ({ id: row.id, hits: count(row) })).sort((a, b) => b.hits - a.hits).slice(skip, skip + PAGE_SIZE).map((row) => row.id);
+    const found = await prisma.candidateProfile.findMany({ where: { AND: [where, { id: { in: ids } }] }, select: PUBLIC_CANDIDATE_SELECT });
+    const byId = new Map(found.map((item) => [item.id, item]));
+    const items = ids.flatMap((id) => byId.get(id) ?? []);
+    return { items, total, page, pageCount, skills, sort };
+  }
+
   const items = await prisma.candidateProfile.findMany({
     where,
     select: PUBLIC_CANDIDATE_SELECT,
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
-    skip: (page - 1) * PAGE_SIZE,
+    orderBy: sort === "experience" ? [{ experienceYears: { sort: "desc", nulls: "last" } }, ...recentFirst] : recentFirst,
+    skip,
     take: PAGE_SIZE,
   });
-  return { items, total, page, pageCount };
+  return { items, total, page, pageCount, skills, sort };
 }
 
 export function getSearchableCandidate(profileId: string) {

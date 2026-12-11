@@ -177,6 +177,17 @@ const approved = await one(`select status, "reviewedById", "currentPeriodEnd" - 
 record("Approved membership is ACTIVE for 30 days with reviewer recorded", approved.status === "ACTIVE" && Boolean(approved.reviewedById) && approved.length.days === 30, JSON.stringify(approved));
 expectText("Approving twice is rejected", await act("/admin", "reviewSubscription", { subscriptionId: e1Request.id, decision: "approve", paymentReference: "IBFT-E2E-001" }, A), /already been reviewed/);
 
+// ---------------------------------------------------------------- Billing and receipts
+const billingPage = await get("/billing", E1);
+record("The billing page shows the paid period, its amount and a receipt", billingPage.status === 200 && billingPage.text.includes("PKR 9,999") && billingPage.text.includes("IBFT-E2E-001") && billingPage.text.includes(`/billing/receipts/${e1Request.id}`));
+const receiptPage = await get(`/billing/receipts/${e1Request.id}`, E1);
+record("The member can open their receipt", receiptPage.status === 200 && /data-receipt="R-[0-9]{6}-[A-Z0-9]{8}"/.test(receiptPage.text) && receiptPage.text.includes("E2E Traders") && receiptPage.text.includes("PKR 9,999"));
+record("An administrator can open a member's receipt", (await get(`/billing/receipts/${e1Request.id}`, A)).status === 200);
+record("Other members cannot open the receipt", (await get(`/billing/receipts/${e1Request.id}`, E2)).status === 404 && (await get(`/billing/receipts/${e1Request.id}`, C1)).status === 404);
+expectRedirect("Guests are sent to login from a receipt", await get(`/billing/receipts/${e1Request.id}`), /\/login/);
+record("A member with no payments sees an empty billing history", (await get("/billing", C1)).text.includes("No payments yet"));
+expectRedirect("Administrators have no billing page of their own", await get("/billing", A), /\/dashboard|\/admin/);
+
 // ---------------------------------------------------------------- Growth limits + candidate search
 for (let i = 2; i <= 5; i += 1) {
   const created = await act("/jobs/new", "createJob", job(`E2E Office Coordinator ${i}`), E1);
@@ -216,7 +227,8 @@ record("Candidate sees their application history", myApps.status === 200 && (myA
 const application = await one(`select a.id from "JobApplication" a join "User" u on u.id = a."candidateId" where u.email = $1 and a."jobId" = $2`, [`cand${stamp}@e2e.test`, jobIds[0]]);
 expectText("Another employer cannot update the application", await act(`/jobs/${jobIds[0]}`, "updateApplicationStatus", { applicationId: application.id, status: "REJECTED" }, E2), /Application not found/);
 expectText("Owner can shortlist an applicant", await act(`/jobs/${jobIds[0]}`, "updateApplicationStatus", { applicationId: application.id, status: "SHORTLISTED" }, E1), /Application status updated/);
-const ownerView = await get(`/jobs/${jobIds[0]}`, E1);
+// The full applicant list lives on the applicants page; the job page shows a summary.
+const ownerView = await get(`/applications?job=${jobIds[0]}`, E1);
 record("Owner sees the applicant, cover letter and contact email", ownerView.text.includes("E2E Candidate") && ownerView.text.includes("I am interested.") && ownerView.text.includes(`cand${stamp}@e2e.test`));
 const otherView = await get(`/jobs/${jobIds[0]}`, E2);
 record("Other employers do not see applicants", otherView.status === 200 && !otherView.text.includes(`cand${stamp}@e2e.test`));
@@ -427,10 +439,10 @@ const cvApp = async (jobId) => (await one(`select a.id from "JobApplication" a j
 const sharedApp = await cvApp(cvJobs[0].id);
 const unsharedApp = await cvApp(cvJobs[1].id);
 const ownerCookie = cookieFor(cvJobs[0].email);
-record("The employer sees a CV download link for that applicant", (await get(`/jobs/${cvJobs[0].id}`, ownerCookie)).text.includes(`/applications/${sharedApp}/cv`));
+record("The employer sees a CV download link for that applicant", (await get(`/applications?job=${cvJobs[0].id}`, ownerCookie)).text.includes(`/applications/${sharedApp}/cv`));
 const employerCv = await fetch(`${BASE}/applications/${sharedApp}/cv`, { headers: { cookie: ownerCookie } });
 record("The employer can download the included CV", employerCv.status === 200 && (await employerCv.text()).includes("e2e-cv-body"));
-record("No link or download when the CV was not included", !(await get(`/jobs/${cvJobs[1].id}`, cookieFor(cvJobs[1].email))).text.includes(`/applications/${unsharedApp}/cv`) && (await get(`/applications/${unsharedApp}/cv`, cookieFor(cvJobs[1].email))).status === 404);
+record("No link or download when the CV was not included", !(await get(`/applications?job=${cvJobs[1].id}`, cookieFor(cvJobs[1].email))).text.includes(`/applications/${unsharedApp}/cv`) && (await get(`/applications/${unsharedApp}/cv`, cookieFor(cvJobs[1].email))).status === 404);
 record("Another employer cannot download the CV", (await get(`/applications/${sharedApp}/cv`, ownerCookie === E1 ? E2 : E1)).status === 404);
 record("Another candidate cannot download the CV", (await get(`/applications/${sharedApp}/cv`, C2)).status === 404);
 record("An administrator cannot download the CV", (await get(`/applications/${sharedApp}/cv`, A)).status === 404);
@@ -462,6 +474,124 @@ if (process.env.SESSION_SECRET) {
   expectText("The candidate can remove the alert", await act("/alerts", "deleteAlert", { alertId }, V1), /Alert removed/);
   record("The alerts are gone", (await alertCount()) === 0);
 }
+
+// ---------------------------------------------------------------- Hiring workflow: screening, review, documents, messages, interviews
+const hwEmployerEmail = `hw-emp${stamp}@e2e.test`;
+const hwCandidateEmail = `hw-cand${stamp}@e2e.test`;
+const N = (await act("/signup", "signup", { userType: "EMPLOYER", fullName: "Workflow Recruiter", businessName: "Workflow Traders", email: hwEmployerEmail, city: "Lahore", phone: "", password: "workflow-emp-1", acceptTerms: "on" })).cookie;
+const M = (await act("/signup", "signup", { userType: "CANDIDATE", fullName: "Workflow Candidate", email: hwCandidateEmail, city: "Lahore", password: "workflow-cand-1", acceptTerms: "on" })).cookie;
+await confirmEmail(hwEmployerEmail);
+await confirmEmail(hwCandidateEmail);
+await act("/profile", "updateCandidateProfile", { headline: "Reporting analyst", summary: "Reporting and coordination.", skills: "Excel, Reporting, Welding", experienceYears: "3" }, M);
+
+const screeningQuestion = { type: "YES_NO", prompt: "Do you have a valid driving licence?", required: true, options: [], knockoutAction: "FLAG", acceptedAnswers: ["Yes"] };
+const hwJobFields = { ...job(`E2E Workflow Analyst ${stamp}`), description: "Daily reporting in Excel, coordination with the sales team and customer communication." };
+expectText("A free employer cannot use automatic rejection", await act("/jobs/new", "createJob", { ...hwJobFields, questions: JSON.stringify([{ ...screeningQuestion, knockoutAction: "REJECT" }]) }, N), /part of Employer Growth/);
+const hwCreated = await act("/jobs/new", "createJob", { ...hwJobFields, questions: JSON.stringify([screeningQuestion]) }, N);
+expectRedirect("An employer can publish a job with a screening question", hwCreated, /^\/jobs\/[a-z0-9]+\?notice=published/);
+const hwJob = hwCreated.redirect.match(/\/jobs\/([a-z0-9]+)/)?.[1];
+const hwQuestion = await one(`select id from "JobQuestion" where "jobId" = $1`, [hwJob]);
+
+// Matching
+const hwDashboard = await get("/dashboard", M);
+record("The candidate dashboard recommends the matching job", hwDashboard.text.includes("Recommended for you") && hwDashboard.text.includes(`E2E Workflow Analyst ${stamp}`));
+const hwJobPage = await get(`/jobs/${hwJob}`, M);
+record("The job page tells the candidate which profile skills it mentions", /This listing mentions[^<]*2[^<]*of your[^<]*3[^<]*profile skills/.test(hwJobPage.text.replace(/<!-- -->/g, "")));
+record("The apply form shows the question but not the knockout rule", hwJobPage.text.includes("Do you have a valid driving licence?") && !hwJobPage.text.includes("acceptedAnswers") && !/knockout/i.test(hwJobPage.text));
+
+// Documents
+expectText("A document that is not a PDF is refused", await act("/profile", "uploadDocument", { label: "Degree certificate", document: new File(["not a pdf"], "degree.pdf", { type: "application/pdf" }) }, M), /must be PDF files/);
+expectText("A candidate can upload a supporting document", await act("/profile", "uploadDocument", { label: "Degree certificate", document: pdfFile("e2e-degree-body", "degree.pdf") }, M), /Degree certificate uploaded/);
+const hwDocument = await one(`select d.id from "CandidateDocument" d join "User" u on u.id = d."userId" where u.email = $1`, [hwCandidateEmail]);
+
+// Screening answers on the application
+expectText("A required screening question must be answered", await act(`/jobs/${hwJob}`, "applyToJob", { jobId: hwJob, coverLetter: "" }, M), /Please answer the question/);
+expectText("Applying with an answer and a document succeeds", await act(`/jobs/${hwJob}`, "applyToJob", { jobId: hwJob, coverLetter: "Happy to start soon.", [`answer.${hwQuestion.id}`]: "No", documentIds: hwDocument.id }, M), /Application submitted/);
+const hwApp = (await one(`select a.id from "JobApplication" a join "User" u on u.id = a."candidateId" where u.email = $1 and a."jobId" = $2`, [hwCandidateEmail, hwJob])).id;
+record("The job page no longer lists applicants in full and links to the applicants page", (await get(`/jobs/${hwJob}`, N)).text.includes(`/applications?job=${hwJob}`));
+const hwApplicants = await get(`/applications?job=${hwJob}`, N);
+record("The employer sees the answer, the screening flag and the matching skills", hwApplicants.status === 200 && hwApplicants.text.includes("Flagged by screening") && hwApplicants.text.includes("Do you have a valid driving licence?") && hwApplicants.text.includes("Skills named in your listing"));
+record("The employer sees a link to the attached document", hwApplicants.text.includes(`/applications/${hwApp}/documents/${hwDocument.id}`));
+const hwDocDownload = await fetch(`${BASE}/applications/${hwApp}/documents/${hwDocument.id}`, { headers: { cookie: N } });
+record("The employer can download the attached document", hwDocDownload.status === 200 && (await hwDocDownload.text()).includes("e2e-degree-body"));
+record("Another employer cannot download the document", (await get(`/applications/${hwApp}/documents/${hwDocument.id}`, E2)).status === 404);
+record("An administrator cannot download the document", (await get(`/applications/${hwApp}/documents/${hwDocument.id}`, A)).status === 404);
+
+// Notes, rating, bulk updates
+expectText("The employer can add a private note", await act("/applications", "addNote", { applicationId: hwApp, body: "E2E private note: strong on reporting." }, N), /Note saved/);
+await act("/applications", "rateApplication", { applicationId: hwApp, rating: "4" }, N);
+record("The rating is stored", (await one(`select "employerRating" from "JobApplication" where id = $1`, [hwApp])).employerRating === 4);
+expectText("Another employer cannot add a note", await act("/applications", "addNote", { applicationId: hwApp, body: "Intruding note" }, E2), /Application not found/);
+const hwCandidateList = await get("/applications", M);
+record("The candidate never sees the note, the rating or the screening flag", hwCandidateList.status === 200 && !hwCandidateList.text.includes("E2E private note") && !hwCandidateList.text.includes("Flagged by screening"));
+expectText("Bulk updates need Employer Growth", await act("/applications", "bulkUpdateStatus", { applicationIds: hwApp, status: "REVIEWING" }, N), /part of Employer Growth/);
+
+// Messages and the navigation badge
+const messageCount = async () => (await one(`select count(*)::int as n from "ApplicationMessage" where "applicationId" = $1`, [hwApp])).n;
+expectText("A candidate cannot send the first message", await act(`/applications/${hwApp}`, "sendThreadMessage", { applicationId: hwApp, body: "Any update?" }, M), /once the employer sends the first message/);
+await act(`/applications/${hwApp}`, "sendThreadMessage", { applicationId: hwApp, body: "E2E hello from the employer." }, N);
+record("The employer can open the conversation", (await messageCount()) === 1);
+expectText("An outsider cannot write in the conversation", await act(`/applications/${hwApp}`, "sendThreadMessage", { applicationId: hwApp, body: "Intruder" }, E2), /Conversation not found/);
+record("An outsider gets 404 for the conversation", (await get(`/applications/${hwApp}`, E2)).status === 404 && (await get(`/applications/${hwApp}`, C2)).status === 404 && (await get(`/applications/${hwApp}`, A)).status !== 200);
+record("The navigation shows the candidate one unread message", (await get("/dashboard", M)).text.includes('data-nav-badge="1"'));
+record("The sender has no unread badge", !(await get("/dashboard", N)).text.includes("data-nav-badge"));
+record("The candidate can read the message", (await get(`/applications/${hwApp}`, M)).text.includes("E2E hello from the employer."));
+record("Opening the conversation clears the badge", !(await get("/dashboard", M)).text.includes("data-nav-badge"));
+await act(`/applications/${hwApp}`, "sendThreadMessage", { applicationId: hwApp, body: "E2E reply from the candidate." }, M);
+record("The candidate can reply once the employer has written", (await messageCount()) === 2 && (await get("/applications", N)).text.includes('data-nav-badge="1"'));
+
+const hwEmployerDashboard = (await get("/dashboard", N)).text.replace(/<!-- -->/g, "");
+record("The employer dashboard lists what needs attention and the pipeline", hwEmployerDashboard.includes("Needs your attention") && hwEmployerDashboard.includes("New applicant to review") && hwEmployerDashboard.includes("Unread message from candidates") && hwEmployerDashboard.includes("Applicants by status") && hwEmployerDashboard.includes(`E2E Workflow Analyst ${stamp}`));
+const hwCandidateDashboard = (await get("/dashboard", M)).text.replace(/<!-- -->/g, "");
+record("The candidate dashboard shows their pipeline and profile progress", hwCandidateDashboard.includes("Your applications by status") && hwCandidateDashboard.includes("Finish your profile") && !hwCandidateDashboard.includes("E2E private note"));
+
+// Reporting and moderation
+const hwMessage = await one(`select m.id from "ApplicationMessage" m join "User" u on u.id = m."senderId" where m."applicationId" = $1 and u.email = $2`, [hwApp, hwEmployerEmail]);
+expectText("A member cannot report their own message", await act(`/applications/${hwApp}`, "reportThreadMessage", { messageId: hwMessage.id, reason: "Reporting myself" }, N), /your own message/);
+expectText("An outsider cannot report a message", await act(`/applications/${hwApp}`, "reportThreadMessage", { messageId: hwMessage.id, reason: "Not my conversation" }, C2), /Message not found/);
+expectText("The candidate can report the employer's message", await act(`/applications/${hwApp}`, "reportThreadMessage", { messageId: hwMessage.id, reason: "E2E report reason." }, M), /Report sent/);
+expectText("The same message cannot be reported twice", await act(`/applications/${hwApp}`, "reportThreadMessage", { messageId: hwMessage.id, reason: "E2E report again." }, M), /already reported/);
+record("The sender is not shown that they were reported", !(await get(`/applications/${hwApp}`, N)).text.includes("You reported this"));
+expectRedirect("Members cannot open the reports page", await get("/admin/reports", N), /\/dashboard/);
+const reportsPage = await get("/admin/reports", A);
+const hwReport = reportsPage.text.match(/data-report-id="([a-z0-9]+)"/)?.[1] ?? "";
+record("The administrator sees the reported message, the reason and a badge", reportsPage.status === 200 && reportsPage.text.includes("E2E hello from the employer.") && reportsPage.text.includes("E2E report reason.") && reportsPage.text.includes("data-nav-badge"));
+record("The administrator does not see the rest of the conversation", !reportsPage.text.includes("E2E reply from the candidate."));
+expectText("Members cannot resolve a report", await act("/admin/reports", "reviewMessageReport", { reportId: hwReport, decision: "remove" }, N), /Admin access required/);
+expectText("The administrator can remove the message", await act("/admin/reports", "reviewMessageReport", { reportId: hwReport, decision: "remove" }, A), /Message removed/);
+const afterRemoval = await get(`/applications/${hwApp}`, M);
+record("A removed message is hidden from both participants", afterRemoval.text.includes("removed by our team") && !afterRemoval.text.includes("E2E hello from the employer.") && !(await get(`/applications/${hwApp}`, N)).text.includes("E2E hello from the employer."));
+record("The removal is in the audit log without the message text", (await one(`select count(*)::int as n from "AdminAuditLog" where action = 'MESSAGE_REMOVED' and "targetId" = $1 and details::text not like '%E2E hello%'`, [hwMessage.id])).n === 1);
+
+// Interviews
+const pktInput = (hoursAhead) => new Date(Date.now() + (hoursAhead + 5) * 60 * 60 * 1000).toISOString().slice(0, 16);
+const interviewFields = { applicationId: hwApp, slots: pktInput(20), mode: "VIDEO", durationMinutes: "30", location: "https://meet.example/e2e", note: "" };
+expectText("A candidate cannot propose an interview", await act(`/applications/${hwApp}`, "proposeInterviewAction", interviewFields, M), /employer|not found/i);
+expectText("A proposed time must be in the future", await act(`/applications/${hwApp}`, "proposeInterviewAction", { ...interviewFields, slots: pktInput(-2) }, N), /in the future/);
+expectText("The employer can propose an interview", await act(`/applications/${hwApp}`, "proposeInterviewAction", interviewFields, N), /Interview proposed/);
+const hwInterview = await one(`select i.id, s.id as "slotId" from "Interview" i join "InterviewSlot" s on s."interviewId" = i.id where i."applicationId" = $1`, [hwApp]);
+expectText("The employer cannot accept their own proposal", await act(`/applications/${hwApp}`, "acceptSlotAction", { interviewId: hwInterview.id, slotId: hwInterview.slotId }, N), /waiting for the other side/);
+expectText("The candidate can accept a proposed time", await act(`/applications/${hwApp}`, "acceptSlotAction", { interviewId: hwInterview.id, slotId: hwInterview.slotId }, M), /Interview confirmed/);
+const calendarFile = await fetch(`${BASE}/interviews/${hwInterview.id}/calendar`, { headers: { cookie: M } });
+record("A participant can download the calendar file", calendarFile.status === 200 && /text\/calendar/.test(calendarFile.headers.get("content-type") ?? "") && (await calendarFile.text()).includes("BEGIN:VEVENT"));
+record("An outsider cannot download the calendar file", (await get(`/interviews/${hwInterview.id}/calendar`, E2)).status === 404 && (await get(`/interviews/${hwInterview.id}/calendar`)).status === 404);
+if (process.env.CRON_SECRET) {
+  const cron = await fetch(`${BASE}/api/cron/daily`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } });
+  const cronResult = cron.status === 200 ? await cron.json() : {};
+  record("The daily job sends the interview reminder", cronResult.interviewReminders >= 1 && (await one(`select "reminderSentAt" from "Interview" where id = $1`, [hwInterview.id])).reminderSentAt !== null, JSON.stringify(cronResult));
+  const again = await (await fetch(`${BASE}/api/cron/daily`, { headers: { authorization: `Bearer ${process.env.CRON_SECRET}` } })).json();
+  record("The reminder is sent only once", again.interviewReminders === 0, JSON.stringify(again));
+}
+
+// Reuse, withdrawal
+record("The apply form offers to start from the last application", (await get(`/jobs/${cvJobs[0].id}`, M)).text.includes("Start from my last application"));
+record("Reusing fills in the earlier cover letter", (await get(`/jobs/${cvJobs[0].id}?reuse=1`, M)).text.includes("Happy to start soon."));
+expectText("Another candidate cannot withdraw the application", await act("/applications", "withdrawMyApplication", { applicationId: hwApp }, C2), /not found/i);
+expectText("The candidate can withdraw the application", await act("/applications", "withdrawMyApplication", { applicationId: hwApp }, M), /Application withdrawn/);
+record("Withdrawing cancels the interview", (await one(`select status from "Interview" where id = $1`, [hwInterview.id])).status === "CANCELLED");
+expectText("A withdrawn application closes the conversation", await act(`/applications/${hwApp}`, "sendThreadMessage", { applicationId: hwApp, body: "Are you still there?" }, N), /withdrawn/);
+record("The employer can no longer download the document", (await get(`/applications/${hwApp}/documents/${hwDocument.id}`, N)).status === 404);
+record("Workflow pages render for both sides", (await get("/applications?status=WITHDRAWN", M)).status === 200 && (await get(`/applications/${hwApp}`, N)).status === 200 && (await get("/profile", M)).text.includes("Degree certificate"));
 
 // ---------------------------------------------------------------- Online payment (no provider keys in this environment)
 record("Without provider keys the membership page offers only the manual request", !(await get("/pricing", V1)).text.includes("by card") && (await get("/pricing", V1)).text.includes("Payment reference"));

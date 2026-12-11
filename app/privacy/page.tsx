@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           <li>To show job listings, deliver applications to employers, and show you the status of your applications.</li>
           <li>To let employers with an active Employer Growth membership find candidate profiles that candidates chose to make visible.</li>
           <li>To review and activate membership requests.</li>
-          <li>To prevent abuse, investigate misuse, and enforce our <Link href="/terms" className="font-semibold text-emerald-800 hover:underline">Terms of Service</Link>.</li>
+          <li>To prevent abuse, investigate misuse, and enforce our <Link href="/terms" className="font-semibold text-brand hover:underline">Terms of Service</Link>.</li>
           <li>To meet legal obligations.</li>
         </ul>
         <p>We do not use your information for advertising, and we do not sell it.</p>

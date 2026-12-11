@@ -19,14 +19,14 @@ export function SignupForm({ appName, defaultRole }: { appName: string; defaultR
   const isEmployer = role === "EMPLOYER";
 
   return (
-    <ActionForm action={signup} className="mt-8 space-y-6 rounded-[26px] border border-[#e7eae5] bg-white p-6 shadow-[0_16px_48px_rgba(23,35,31,0.07)] sm:p-8">
+    <ActionForm action={signup} className="mt-8 space-y-6 rounded-xl border border-line bg-white shadow-card p-6 shadow-sm sm:p-8">
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-slate-700">How will you use {appName}?</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {roles.map((item) => (
             <label
               key={item.value}
-              className="cursor-pointer rounded-2xl border border-slate-200 p-4 transition hover:border-slate-300 has-[:checked]:border-emerald-700 has-[:checked]:bg-emerald-50/70 has-[:checked]:shadow-sm"
+              className="cursor-pointer rounded-lg border border-slate-200 p-4 transition hover:border-slate-300 has-[:checked]:border-brand has-[:checked]:bg-emerald-50/70 has-[:checked]:shadow-sm"
             >
               <input
                 type="radio"
@@ -77,8 +77,8 @@ export function SignupForm({ appName, defaultRole }: { appName: string; defaultR
         <input type="checkbox" name="acceptTerms" required className="mt-1 h-4 w-4 accent-emerald-700" />
         <span>
           I am 18 or older and I agree to the{" "}
-          <Link href="/terms" target="_blank" className="font-semibold text-emerald-800 hover:underline">Terms of Service</Link> and{" "}
-          <Link href="/privacy" target="_blank" className="font-semibold text-emerald-800 hover:underline">Privacy Policy</Link>.
+          <Link href="/terms" target="_blank" className="font-semibold text-brand hover:underline">Terms of Service</Link> and{" "}
+          <Link href="/privacy" target="_blank" className="font-semibold text-brand hover:underline">Privacy Policy</Link>.
         </span>
       </label>
 

@@ -14,7 +14,7 @@ export default async function SignupPage(props: PageProps<"/signup">) {
 
   return (
     <main className="mx-auto max-w-2xl px-5 py-14 sm:px-6 sm:py-16">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">A better way to move forward</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-brand">A better way to move forward</p>
       <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950">Create your account</h1>
       <p className="mt-3 leading-7 text-slate-600">Join Pakistan&apos;s job and recruitment network.</p>
 
@@ -22,7 +22,7 @@ export default async function SignupPage(props: PageProps<"/signup">) {
 
       <p className="mt-7 text-center text-sm text-slate-600">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-emerald-700">
+        <Link href="/login" className="font-semibold text-brand">
           Log in
         </Link>
       </p>

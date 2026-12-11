@@ -1,5 +1,8 @@
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { QuestionEditor } from "@/components/question-editor";
+import { QuestionSummary } from "@/components/screening";
 import { Field, inputClass } from "@/components/ui";
+import type { QuestionInput } from "@/lib/screening-rules";
 import type { ActionState } from "@/lib/action-state";
 import { CITIES, JOB_CATEGORIES } from "@/lib/constants";
 import { employmentLabels, workplaceLabels } from "@/lib/format";
@@ -17,20 +20,31 @@ type JobDefaults = {
   salaryMax?: number | null;
 };
 
+/** What the screening section may offer: the saved questions, the plan limits, and whether they are frozen. */
+export type ScreeningSetup = {
+  questions: QuestionInput[];
+  limit: number;
+  allowAutoReject: boolean;
+  /** The job has applications, so its questions are read-only. */
+  frozen: boolean;
+};
+
 /** The job create/edit form. Validation is repeated on the server in lib/services/jobs.ts. */
 export function JobForm({
   action,
   job = {},
+  screening,
   submitLabel,
   pendingLabel,
 }: {
   action: (state: ActionState, formData: FormData) => Promise<ActionState>;
   job?: JobDefaults;
+  screening: ScreeningSetup;
   submitLabel: string;
   pendingLabel: string;
 }) {
   return (
-    <ActionForm action={action} className="space-y-6 rounded-[24px] border border-[#e7eae5] bg-white p-6 shadow-[0_8px_28px_rgba(23,35,31,0.045)] sm:p-8">
+    <ActionForm action={action} className="space-y-6 rounded-xl border border-line bg-white shadow-card p-6 shadow-xs sm:p-8">
       {job.id ? <input type="hidden" name="jobId" value={job.id} /> : null}
       <Field label="Job title" hint="8–120 characters">
         <input name="title" required minLength={8} maxLength={120} defaultValue={job.title} placeholder="e.g. Senior Frontend Engineer" className={inputClass} />
@@ -71,6 +85,20 @@ export function JobForm({
       <Field label="Requirements" hint="Optional. List the experience, qualifications, or skills candidates should have.">
         <textarea name="requirements" maxLength={5000} rows={5} defaultValue={job.requirements ?? ""} className={inputClass} />
       </Field>
+      {screening.frozen ? (
+        // No `questions` field is sent, so saving the rest of the form leaves them untouched.
+        <section className="rounded-xl border border-line p-4 sm:p-5">
+          <h2 className="text-sm font-semibold text-slate-900">Screening questions</h2>
+          <p className="mb-3 mt-1 text-xs leading-5 text-slate-500">
+            {screening.questions.length
+              ? "This job has received applications, so its questions can no longer be changed. Every applicant answers the same set."
+              : "This job has received applications, so screening questions can no longer be added."}
+          </p>
+          {screening.questions.length ? <QuestionSummary questions={screening.questions} /> : null}
+        </section>
+      ) : (
+        <QuestionEditor initial={screening.questions} limit={Math.max(screening.limit, screening.questions.length)} allowAutoReject={screening.allowAutoReject} />
+      )}
       <div className="flex justify-end">
         <SubmitButton pendingLabel={pendingLabel}>{submitLabel}</SubmitButton>
       </div>

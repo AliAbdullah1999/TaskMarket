@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { type ActionState, fail, runAction, text } from "@/lib/action-state";
 import { getCurrentUser } from "@/lib/auth";
 import { reviewMembershipRequest, setAccountStatus } from "@/lib/services/memberships";
-import { removeJobAsAdmin } from "@/lib/services/moderation";
+import { removeJobAsAdmin, resolveMessageReport } from "@/lib/services/moderation";
 import { adminNeedsTwoFactorSetup } from "@/lib/two-factor-policy";
 
 /** The signed-in user for an admin action. The services still check the ADMIN role themselves. */
@@ -52,5 +52,19 @@ export async function reviewSubscription(_prev: ActionState, formData: FormData)
     revalidatePath("/pricing");
     revalidatePath("/dashboard");
     return decision === "approve" ? "Membership activated for 30 days." : "Membership request rejected.";
+  });
+}
+
+export async function reviewMessageReport(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  return runAction(async () => {
+    const { decision, applicationId } = await resolveMessageReport(await adminActor(), {
+      reportId: text(formData, "reportId"),
+      decision: text(formData, "decision"),
+      note: text(formData, "note"),
+    });
+    revalidatePath("/admin");
+    revalidatePath("/admin/reports");
+    revalidatePath(`/applications/${applicationId}`);
+    return decision === "remove" ? "Message removed. Neither participant can see it any more." : "Report dismissed. The message was left in place.";
   });
 }

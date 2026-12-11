@@ -23,7 +23,7 @@ export function cleanCvFileName(raw: string) {
 }
 
 /** A PDF starts with "%PDF-". The specification tolerates a little leading junk, so the first 1 KB is searched. */
-function looksLikePdf(bytes: Uint8Array) {
+export function looksLikePdf(bytes: Uint8Array) {
   return Buffer.from(bytes.subarray(0, 1024)).includes("%PDF-", 0, "latin1");
 }
 

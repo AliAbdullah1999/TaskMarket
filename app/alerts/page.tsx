@@ -37,7 +37,7 @@ export default async function JobAlertsPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-900">{describeJobAlert(alert)}</p>
                     <p className="mt-0.5 text-xs text-slate-500">
-                      Created {formatDate(alert.createdAt)} · <Link href={jobAlertSearchPath(alert)} className="font-semibold text-emerald-800 hover:underline">See matching jobs</Link>
+                      Created {formatDate(alert.createdAt)} · <Link href={jobAlertSearchPath(alert)} className="font-semibold text-brand hover:underline">See matching jobs</Link>
                     </p>
                   </div>
                   <ActionForm action={deleteAlert} className="[&>p]:mt-0">

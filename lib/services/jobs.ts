@@ -3,9 +3,11 @@ import { CITIES, JOB_CATEGORIES, JOB_LISTING_DAYS } from "../constants";
 import { prisma } from "../db";
 import { assertEmailVerified, getEmployerJobAllowance, publicJobWhere } from "../entitlements";
 import { fail } from "../errors";
+import type { QuestionInput } from "../screening-rules";
 import { assertSingleLine } from "../text";
 import { addDays } from "../time";
 import { serializable } from "../transactions";
+import { saveJobQuestions, validateQuestions } from "./screening";
 
 export type Actor = { id: string; userType: UserType };
 
@@ -20,6 +22,8 @@ export type JobInput = {
   /** null = not provided; NaN = provided but not a whole number. */
   salaryMin: number | null;
   salaryMax: number | null;
+  /** Screening questions. Undefined leaves the job's questions as they are. */
+  questions?: QuestionInput[];
 };
 
 export type JobSearch = { q?: string | null; category?: string | null; city?: string | null };
@@ -97,6 +101,7 @@ function requireEmployer(actor: Actor | null): asserts actor is Actor {
 export async function createJobForEmployer(actor: Actor | null, input: JobInput, now = new Date()) {
   requireEmployer(actor);
   const data = validateJobInput(input);
+  if (input.questions) validateQuestions(input.questions);
   return serializable(async (tx) => {
     await assertEmailVerified(tx, actor.id, "publishing a job");
     const allowance = await getEmployerJobAllowance(tx, actor.id, now);
@@ -106,22 +111,31 @@ export async function createJobForEmployer(actor: Actor | null, input: JobInput,
           (allowance.isGrowth ? "Close a listing to publish another." : "Upgrade to Employer Growth for up to 5."),
       );
     }
-    return tx.job.create({
+    const job = await tx.job.create({
       data: { ...data, employerId: actor.id, expiresAt: addDays(now, JOB_LISTING_DAYS) },
       select: { id: true },
     });
+    await saveJobQuestions(tx, actor.id, job.id, input.questions, now);
+    return job;
   }, "Your active job count changed while you were publishing. Please try again.");
 }
 
-/** Edits the content of a job the employer owns. Status and expiry are not changed by editing. */
-export async function updateJobForEmployer(actor: Actor | null, jobId: string, input: JobInput) {
+/**
+ * Edits the content of a job the employer owns. Status and expiry are not changed by
+ * editing. Screening questions can only change while the job has no applications.
+ */
+export async function updateJobForEmployer(actor: Actor | null, jobId: string, input: JobInput, now = new Date()) {
   requireEmployer(actor);
   const data = validateJobInput(input);
-  const updated = await prisma.job.updateMany({
-    where: { id: jobId, employerId: actor.id, status: { not: "ARCHIVED" } },
-    data,
-  });
-  if (!updated.count) fail("Job not found, or it does not belong to your account.");
+  if (input.questions) validateQuestions(input.questions);
+  await serializable(async (tx) => {
+    const updated = await tx.job.updateMany({
+      where: { id: jobId, employerId: actor.id, status: { not: "ARCHIVED" } },
+      data,
+    });
+    if (!updated.count) fail("Job not found, or it does not belong to your account.");
+    await saveJobQuestions(tx, actor.id, jobId, input.questions, now);
+  }, "This job received an application while you were saving. Please reload the page and try again.");
 }
 
 export async function closeJobForEmployer(actor: Actor | null, jobId: string) {

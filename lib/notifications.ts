@@ -1,3 +1,4 @@
+import { googleCalendarUrl, interviewModeLabels } from "./calendar";
 import { APP_NAME } from "./constants";
 import { prisma } from "./db";
 import { appUrl, sendEmail } from "./email";
@@ -33,7 +34,7 @@ export function notifyApplicationReceived(applicationId: string) {
     await sendEmail({
       to: application.employer.email,
       subject: `New application for ${application.job.title}`,
-      text: `${application.candidate.fullName} applied for "${application.job.title}".\n\nReview the application:\n${appUrl(`/jobs/${application.job.id}`)}`,
+      text: `${application.candidate.fullName} applied for "${application.job.title}".\n\nReview the application:\n${appUrl(`/applications?job=${application.job.id}`)}`,
     });
   });
 }
@@ -55,20 +56,37 @@ export function notifyApplicationStatus(applicationId: string) {
   });
 }
 
+/** Tells the employer that a candidate withdrew, so they stop considering the application. */
+export function notifyApplicationWithdrawn(applicationId: string) {
+  return safely("application withdrawn", async () => {
+    const application = await prisma.jobApplication.findUnique({
+      where: { id: applicationId },
+      select: { job: { select: { id: true, title: true } }, candidate: { select: { fullName: true } }, employer: EMPLOYER_NAME },
+    });
+    if (!application) return;
+    await sendEmail({
+      to: application.employer.email,
+      subject: `Application withdrawn for ${application.job.title}`,
+      text: `${application.candidate.fullName} withdrew their application for "${application.job.title}". Their CV and documents can no longer be downloaded.\n\nYour other applicants:\n${appUrl(`/applications?job=${application.job.id}`)}`,
+    });
+  });
+}
+
 export function notifyMembershipReviewed(subscriptionId: string) {
   return safely("membership reviewed", async () => {
     const subscription = await prisma.subscription.findUnique({
       where: { id: subscriptionId },
-      select: { plan: true, status: true, currentPeriodStart: true, currentPeriodEnd: true, reviewNote: true, user: { select: { fullName: true, email: true } } },
+      select: { id: true, amount: true, plan: true, status: true, currentPeriodStart: true, currentPeriodEnd: true, reviewNote: true, user: { select: { fullName: true, email: true } } },
     });
     if (!subscription || (subscription.status !== "ACTIVE" && subscription.status !== "REJECTED")) return;
+    const receipt = subscription.amount !== null ? `\n\nAmount paid: PKR ${subscription.amount.toLocaleString("en-PK")}\nYour receipt:\n${appUrl(`/billing/receipts/${subscription.id}`)}` : "";
     const plan = planLabels[subscription.plan];
     const approved = subscription.status === "ACTIVE";
     await sendEmail({
       to: subscription.user.email,
       subject: approved ? `Your ${plan} membership is active` : `Your ${plan} request was not approved`,
       text: approved
-        ? `Hi ${subscription.user.fullName},\n\nYour payment was confirmed and ${plan} is active from ${formatDate(subscription.currentPeriodStart)} to ${formatDate(subscription.currentPeriodEnd)}.\n\n${appUrl("/pricing")}`
+        ? `Hi ${subscription.user.fullName},\n\nYour payment was confirmed and ${plan} is active from ${formatDate(subscription.currentPeriodStart)} to ${formatDate(subscription.currentPeriodEnd)}.${receipt}\n\nBilling history:\n${appUrl("/billing")}`
         : `Hi ${subscription.user.fullName},\n\nWe could not approve your ${plan} request.${subscription.reviewNote ? `\n\nReason: ${subscription.reviewNote}` : ""}\n\nYou can submit a new request at any time:\n${appUrl("/pricing")}`,
     });
   });
@@ -135,5 +153,107 @@ export function notifyInvitation(invitationId: string) {
       subject: `${company} invited you to apply: ${invitation.job.title}`,
       text: `Hi ${invitation.candidate.fullName},\n\n${company} found your profile on ${APP_NAME} and invited you to apply for "${invitation.job.title}" (${invitation.job.city}).${invitation.message ? `\n\nTheir message:\n${invitation.message}` : ""}\n\nView the job and apply:\n${appUrl(`/jobs/${invitation.job.id}`)}\n\nYou received this because your profile is visible in employer search. You can turn that off from your profile at any time.`,
     });
+  });
+}
+
+/**
+ * Tells the other participant that a message is waiting. The message itself is not put
+ * in the email: it stays inside the app, where only the two participants can read it.
+ */
+export function notifyNewMessage(applicationId: string, senderRole: "EMPLOYER" | "CANDIDATE") {
+  return safely("new message", async () => {
+    const application = await prisma.jobApplication.findUnique({
+      where: { id: applicationId },
+      select: { job: { select: { title: true } }, candidate: { select: { fullName: true, email: true } }, employer: EMPLOYER_NAME },
+    });
+    if (!application) return;
+    const fromEmployer = senderRole === "EMPLOYER";
+    const sender = fromEmployer ? companyOf(application.employer) : application.candidate.fullName;
+    const recipient = fromEmployer ? application.candidate : application.employer;
+    await sendEmail({
+      to: recipient.email,
+      subject: `New message from ${sender} about ${application.job.title}`,
+      text: `Hi ${recipient.fullName},\n\n${sender} sent you a message about "${application.job.title}" on ${APP_NAME}.\n\nRead and reply:\n${appUrl(`/applications/${applicationId}`)}`,
+    });
+  });
+}
+
+export type InterviewEvent = "proposed" | "new-times" | "confirmed" | "cancelled" | "reminder";
+
+/** Emails about an interview: to whoever has to act next, or to both sides once it is confirmed. */
+export function notifyInterview(interviewId: string, event: InterviewEvent) {
+  return safely(`interview ${event}`, async () => {
+    const interview = await prisma.interview.findUnique({
+      where: { id: interviewId },
+      select: {
+        id: true,
+        awaiting: true,
+        mode: true,
+        durationMinutes: true,
+        location: true,
+        note: true,
+        scheduledAt: true,
+        cancelledBy: true,
+        cancelReason: true,
+        slots: { orderBy: { startsAt: "asc" }, select: { startsAt: true } },
+        application: {
+          select: { id: true, job: { select: { title: true } }, candidate: { select: { fullName: true, email: true } }, employer: EMPLOYER_NAME },
+        },
+      },
+    });
+    if (!interview) return;
+    const { application } = interview;
+    const company = companyOf(application.employer);
+    const title = application.job.title;
+    const link = appUrl(`/applications/${application.id}`);
+    const when = (date: Date) => `${formatDate(date, true)} (Pakistan time)`;
+    const details = `${interviewModeLabels[interview.mode]}, ${interview.durationMinutes} minutes${interview.location ? `\nWhere: ${interview.location}` : ""}`;
+    const candidate = { ...application.candidate, counterpart: company };
+    const employer = { fullName: application.employer.fullName, email: application.employer.email, counterpart: application.candidate.fullName };
+    const send = (to: typeof candidate, subject: string, body: string) =>
+      sendEmail({ to: to.email, subject, text: `Hi ${to.fullName},\n\n${body}\n\n${link}` });
+
+    if (event === "proposed") {
+      const times = interview.slots.map((slot) => `- ${when(slot.startsAt)}`).join("\n");
+      await send(
+        candidate,
+        `Interview invitation from ${company}: ${title}`,
+        `${company} would like to interview you for "${title}".\n\n${details}\n\nProposed times:\n${times}${interview.note ? `\n\nTheir note:\n${interview.note}` : ""}\n\nAccept a time, suggest other times, or decline:`,
+      );
+    } else if (event === "new-times") {
+      const to = interview.awaiting === "EMPLOYER" ? employer : candidate;
+      const times = interview.slots.map((slot) => `- ${when(slot.startsAt)}`).join("\n");
+      await send(to, `New interview times suggested: ${title}`, `${to.counterpart} suggested other times for the "${title}" interview:\n${times}\n\nAccept one, suggest others, or cancel:`);
+    } else if (event === "confirmed" && interview.scheduledAt) {
+      const calendar = googleCalendarUrl({
+        title: `Interview: ${title} (${company})`,
+        description: `${interviewModeLabels[interview.mode]} for "${title}" between ${application.candidate.fullName} and ${company}, arranged on ${APP_NAME}.`,
+        location: interview.location ?? "",
+        start: interview.scheduledAt,
+        end: new Date(interview.scheduledAt.getTime() + interview.durationMinutes * 60_000),
+      });
+      for (const to of [candidate, employer]) {
+        await send(
+          to,
+          `Interview confirmed: ${title}, ${formatDate(interview.scheduledAt, true)}`,
+          `Your interview with ${to.counterpart} for "${title}" is confirmed.\n\nWhen: ${when(interview.scheduledAt)}\n${details}\n\nAdd to Google Calendar:\n${calendar}\n\nDownload a calendar file (Outlook, Apple):\n${appUrl(`/interviews/${interview.id}/calendar`)}\n\nView or cancel:`,
+        );
+      }
+    } else if (event === "reminder" && interview.scheduledAt) {
+      for (const to of [candidate, employer]) {
+        await send(
+          to,
+          `Reminder: interview for ${title}, ${formatDate(interview.scheduledAt, true)}`,
+          `Your interview with ${to.counterpart} for "${title}" is coming up.\n\nWhen: ${when(interview.scheduledAt)}\n${details}\n\nIf you can no longer make it, cancel here so the other side knows:`,
+        );
+      }
+    } else if (event === "cancelled") {
+      const to = interview.cancelledBy === "EMPLOYER" ? candidate : employer;
+      await send(
+        to,
+        `Interview cancelled: ${title}`,
+        `${to.counterpart} cancelled the "${title}" interview${interview.scheduledAt ? ` that was set for ${when(interview.scheduledAt)}` : ""}.${interview.cancelReason ? `\n\nReason: ${interview.cancelReason}` : ""}\n\nThe application itself is unchanged:`,
+      );
+    }
   });
 }

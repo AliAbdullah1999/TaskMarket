@@ -15,11 +15,11 @@ export default async function VerifySignInPage() {
 
   return (
     <main className="mx-auto max-w-md px-5 py-14 sm:px-6 sm:py-20">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-800">Two-step sign-in</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-brand">Two-step sign-in</p>
       <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950">Enter your code</h1>
       <p className="mt-3 leading-7 text-slate-600">Open your authenticator app and enter the 6-digit code for this account.</p>
 
-      <ActionForm action={verifySignInCode} className="mt-8 space-y-5 rounded-[26px] border border-[#e7eae5] bg-white p-6 shadow-[0_16px_48px_rgba(23,35,31,0.07)] sm:p-8">
+      <ActionForm action={verifySignInCode} className="mt-8 space-y-5 rounded-xl border border-line bg-white shadow-card p-6 shadow-sm sm:p-8">
         <Field label="Code" hint="Lost your phone? Enter one of your recovery codes instead.">
           <input name="code" required autoFocus maxLength={40} autoComplete="one-time-code" className={`${inputClass} font-mono tracking-widest`} />
         </Field>
@@ -27,7 +27,7 @@ export default async function VerifySignInPage() {
       </ActionForm>
 
       <p className="mt-7 text-center text-sm text-slate-600">
-        <Link href="/login" className="font-semibold text-emerald-700">Back to log in</Link>
+        <Link href="/login" className="font-semibold text-brand">Back to log in</Link>
       </p>
     </main>
   );

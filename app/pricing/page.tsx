@@ -19,7 +19,7 @@ type Plan = (typeof PLANS)[keyof typeof PLANS];
 function PlanCard({ plan, children }: { plan: Plan; children: React.ReactNode }) {
   return (
     <Card className="flex flex-col p-6 sm:p-8">
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-800">{plan.audience}</p>
+      <p className="text-xs font-semibold uppercase tracking-wider text-brand">{plan.audience}</p>
       <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950">{plan.name}</h2>
       <p className="mt-3 text-sm leading-6 text-slate-600">{plan.description}</p>
       <p className="mt-6 text-3xl font-bold tracking-tight text-slate-950">
@@ -27,10 +27,10 @@ function PlanCard({ plan, children }: { plan: Plan; children: React.ReactNode })
       </p>
       <ul className="mt-6 space-y-3 text-sm text-slate-700">
         {plan.benefits.map((benefit) => (
-          <li key={benefit} className="flex gap-2.5"><span aria-hidden="true" className="font-bold text-emerald-700">✓</span><span>{benefit}</span></li>
+          <li key={benefit} className="flex gap-2.5"><span aria-hidden="true" className="font-bold text-brand">✓</span><span>{benefit}</span></li>
         ))}
       </ul>
-      <div className="mt-6 rounded-2xl bg-[#f8faf7] p-4 text-sm text-slate-600">
+      <div className="mt-6 rounded-lg bg-surface-muted p-4 text-sm text-slate-600">
         <p className="font-semibold text-slate-800">{plan.freeName} (no charge)</p>
         {plan.freeBenefits.map((benefit) => <p key={benefit} className="mt-1">{benefit}</p>)}
       </div>
@@ -133,7 +133,10 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
         </PlanCard>
 
         <Card>
-          <h2 className="text-lg font-bold text-slate-950">Membership history</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-lg font-bold text-slate-950">Membership history</h2>
+            <Link href="/billing" className="text-sm font-semibold text-brand hover:underline">Billing and receipts →</Link>
+          </div>
           {overview.history.length === 0 ? (
             <p className="mt-3 text-sm text-slate-600">No membership requests yet.</p>
           ) : (
@@ -167,7 +170,7 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
 function HowItWorks({ online }: { online: boolean }) {
   if (online) {
     return (
-      <section className="mt-8 max-w-3xl rounded-[22px] border border-[#e7eae5] bg-white p-5 text-sm leading-6 text-slate-600">
+      <section className="mt-8 max-w-3xl rounded-xl border border-line bg-white shadow-card p-5 text-sm leading-6 text-slate-600">
         <h2 className="font-semibold text-slate-900">How membership works</h2>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
           <li>Pay by card on our payment provider&apos;s secure page. Your membership starts as soon as the payment is confirmed and lasts {MEMBERSHIP_DAYS} days.</li>
@@ -178,7 +181,7 @@ function HowItWorks({ online }: { online: boolean }) {
     );
   }
   return (
-    <section className="mt-8 max-w-3xl rounded-[22px] border border-[#e7eae5] bg-white p-5 text-sm leading-6 text-slate-600">
+    <section className="mt-8 max-w-3xl rounded-xl border border-line bg-white shadow-card p-5 text-sm leading-6 text-slate-600">
       <h2 className="font-semibold text-slate-900">How membership works</h2>
       <ol className="mt-2 list-decimal space-y-1 pl-5">
         <li>Request a plan from this page. Nothing is charged in the app.</li>

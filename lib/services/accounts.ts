@@ -219,14 +219,58 @@ export async function exportAccountData(actor: Actor | null) {
       // The CV file itself is downloaded from the profile page; the export lists what is stored.
       candidateCv: { select: { fileName: true, sizeBytes: true, updatedAt: true } },
       jobAlerts: { orderBy: { createdAt: "asc" }, select: { keyword: true, category: true, city: true, createdAt: true } },
+      // Like the CV, the files themselves are downloaded from the profile page.
+      candidateDocuments: { orderBy: { createdAt: "asc" }, select: { label: true, fileName: true, sizeBytes: true, createdAt: true } },
       employerProfile: { select: { companyName: true, website: true, industry: true, description: true, updatedAt: true } },
       applications: {
         orderBy: { createdAt: "desc" },
-        select: { status: true, coverLetter: true, cvShared: true, createdAt: true, updatedAt: true, job: { select: { title: true, city: true } } },
+        select: {
+          status: true,
+          coverLetter: true,
+          cvShared: true,
+          createdAt: true,
+          updatedAt: true,
+          job: { select: { title: true, city: true } },
+          // The candidate's own answers. The employer's knockout rules are not the candidate's data.
+          answers: { orderBy: { question: { position: "asc" } }, select: { text: true, choices: true, question: { select: { prompt: true } } } },
+        },
       },
       postedJobs: {
         orderBy: { createdAt: "desc" },
-        select: { title: true, description: true, requirements: true, category: true, city: true, status: true, createdAt: true, expiresAt: true },
+        select: {
+          title: true,
+          description: true,
+          requirements: true,
+          category: true,
+          city: true,
+          status: true,
+          createdAt: true,
+          expiresAt: true,
+          questions: {
+            orderBy: { position: "asc" },
+            select: { type: true, prompt: true, required: true, options: true, knockoutAction: true, acceptedAnswers: true },
+          },
+        },
+      },
+      // An employer's own records about applicants. Never part of a candidate's export:
+      // these relations are empty for candidate accounts.
+      applicationNotes: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          body: true,
+          createdAt: true,
+          application: { select: { job: { select: { title: true } }, candidate: { select: { fullName: true } } } },
+        },
+      },
+      reviewedApps: {
+        where: { employerRating: { not: null } },
+        orderBy: { createdAt: "desc" },
+        select: { employerRating: true, job: { select: { title: true } }, candidate: { select: { fullName: true } } },
+      },
+      // Messages this account wrote. The other side's messages belong to their export.
+      messagesSent: {
+        orderBy: { createdAt: "desc" },
+        select: { body: true, createdAt: true, application: { select: { job: { select: { title: true } } } } },
       },
       invitationsReceived: {
         orderBy: { createdAt: "desc" },
@@ -238,7 +282,7 @@ export async function exportAccountData(actor: Actor | null) {
       },
       subscriptions: {
         orderBy: { createdAt: "desc" },
-        select: { plan: true, status: true, requestedReference: true, currentPeriodStart: true, currentPeriodEnd: true, createdAt: true },
+        select: { plan: true, status: true, amount: true, requestedReference: true, paymentReference: true, currentPeriodStart: true, currentPeriodEnd: true, createdAt: true },
       },
       payments: {
         orderBy: { createdAt: "desc" },
