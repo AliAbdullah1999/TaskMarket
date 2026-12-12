@@ -20,7 +20,7 @@ after(() => prisma.$disconnect());
 const base = {
   fullName: "Nadia Farooq",
   email: "nadia@example.com",
-  phone: "",
+  phone: "03001234567",
   city: "Lahore",
   password: "correct-horse-7",
   userType: "EMPLOYER",

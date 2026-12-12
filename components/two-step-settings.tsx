@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { cancelTwoStep, confirmTwoStep, disableTwoStep, startTwoStep } from "@/app/actions/account";
 import { ActionForm, SubmitButton } from "@/components/action-form";
+import { PasswordInput } from "@/components/password-input";
 import { Badge, Card, Field, Notice, inputClass } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import type { TwoFactorState } from "@/lib/services/two-factor";
@@ -43,7 +44,7 @@ export async function TwoStepSettings({ state, required, notice }: { state: TwoF
           ) : (
             <ActionForm action={disableTwoStep} className="mt-5 space-y-4">
               <Field label="Current password" hint="Needed to turn two-step sign-in off." className="sm:max-w-xs">
-                <input name="password" type="password" required autoComplete="current-password" className={inputClass} />
+                <PasswordInput name="password" autoComplete="current-password" />
               </Field>
               <SubmitButton variant="danger" pendingLabel="Turning off…">Turn off two-step sign-in</SubmitButton>
             </ActionForm>

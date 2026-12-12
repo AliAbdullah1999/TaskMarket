@@ -8,7 +8,8 @@ import { type PaymentGateway, safepay, safepayConfigured } from "../safepay";
 import { addDays } from "../time";
 import { serializable } from "../transactions";
 import type { Actor } from "./jobs";
-import { assertMayStartMembership, nextMembershipPeriod, planForRole } from "./memberships";
+import { assertMayStartMembership, nextMembershipPeriod, parsePlanForActor } from "./memberships";
+import { completeUnlockPayment } from "./unlocks";
 
 /** An unpaid checkout older than this is closed. Safepay's checkout token lasts one hour. */
 const PENDING_PAYMENT_DAYS = 2;
@@ -24,9 +25,7 @@ export function onlinePaymentEnabled() {
  */
 export async function startCheckout(actor: Actor | null, input: { plan: string }, now = new Date(), gateway: PaymentGateway = safepay) {
   if (!actor) fail("Please log in to buy a plan.");
-  const plan = planForRole(actor.userType);
-  if (!plan) fail("This account type does not have membership plans.");
-  if (input.plan !== plan) fail("That plan is not available for this account type.");
+  const plan = parsePlanForActor(actor, input.plan);
   if (gateway === safepay && !onlinePaymentEnabled()) fail("Online payment is not available. Please submit a plan request instead.");
 
   await enforceRateLimit(rateLimitKey("checkout", actor.id), RATE_LIMITS.checkoutStart);
@@ -77,15 +76,23 @@ export async function confirmPayment(paymentId: string, now = new Date(), gatewa
   }
   if (state !== "paid") return "pending";
 
+  // A payment is for a contact unlock or for a membership plan, never both.
+  if (payment.unlockId) {
+    await completeUnlockPayment({ id: payment.id, unlockId: payment.unlockId, providerRef: payment.providerRef }, now);
+    return "paid";
+  }
+  const plan = payment.plan;
+  if (!plan) return "unknown";
+
   const subscriptionId = await serializable(async (tx) => {
     // A checkout that was closed as unpaid and then turns out to be paid is still honoured.
     const claimed = await tx.payment.updateMany({ where: { id: payment.id, status: { not: "PAID" } }, data: { status: "PAID", paidAt: now } });
     if (!claimed.count) return null;
-    const { start, end } = await nextMembershipPeriod(tx, payment.userId, payment.plan, now);
+    const { start, end } = await nextMembershipPeriod(tx, payment.userId, plan, now);
     const subscription = await tx.subscription.create({
       data: {
         userId: payment.userId,
-        plan: payment.plan,
+        plan,
         status: "ACTIVE",
         amount: payment.amount,
         paymentReference: `Safepay ${payment.providerRef}`,

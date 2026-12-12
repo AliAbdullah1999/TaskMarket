@@ -29,7 +29,7 @@ export function NavBadge({ count }: { count: number }) {
   );
 }
 
-const roleLabels: Partial<Record<UserType, string>> = { CANDIDATE: "Candidate", EMPLOYER: "Employer", ADMIN: "Administrator" };
+const roleLabels: Partial<Record<UserType, string>> = { CANDIDATE: "Worker", EMPLOYER: "Employer", ADMIN: "Administrator" };
 
 export function WorkspaceSidebar({ userType, fullName, badges = {} }: { userType: UserType; fullName: string; badges?: NavBadges }) {
   const pathname = usePathname();

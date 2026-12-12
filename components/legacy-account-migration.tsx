@@ -9,35 +9,35 @@ export function LegacyAccountMigration({ user }: { user: CurrentUser }) {
       <PageHeader
         eyebrow="Account update"
         title={`Welcome back, ${user.fullName.split(" ")[0]}`}
-        description="Connect HR is now a jobs and recruitment platform. Choose how you want to use your existing account to open your dashboard."
+        description="This platform now helps employers find skilled workers. Choose how you want to use your existing account to open your dashboard."
       />
       <Card className="mb-6 border-sky-200 bg-sky-50">
         <h2 className="font-semibold text-sky-950">Your account is preserved</h2>
         <p className="mt-1 text-sm leading-6 text-sky-900">
-          This updates your account role and creates a new career or company profile. Records from the earlier services marketplace have been retired. Candidate profiles start private; you control whether employers can find you.
+          This updates your account role and creates a new worker or company profile. Records from the earlier services marketplace have been retired. Worker profiles are shown to employers without contact details; you can hide yours at any time.
         </p>
       </Card>
       <div className="grid gap-5 md:grid-cols-2">
         <Card className="flex flex-col">
-          <span className="text-sm font-semibold uppercase tracking-wide text-brand">For job seekers</span>
-          <h2 className="mt-3 text-2xl font-bold text-slate-950">I’m looking for a job</h2>
+          <span className="text-sm font-semibold uppercase tracking-wide text-brand">For workers</span>
+          <h2 className="mt-3 text-2xl font-bold text-slate-950">I want to be found for work</h2>
           <p className="mt-3 flex-1 text-sm leading-6 text-slate-600">
-            Create a candidate profile, browse vacancies, apply for jobs, and track employer responses. Your profile will be private until you choose to share it.
+            Create a profile with your skills and experience. Employers who need your skills contact you directly. It is free.
           </p>
           <ActionForm action={transitionLegacyAccount} className="mt-6">
             <input type="hidden" name="role" value="CANDIDATE" />
-            <SubmitButton>Continue as candidate</SubmitButton>
+            <SubmitButton>Continue as a worker</SubmitButton>
           </ActionForm>
         </Card>
         <Card className="flex flex-col">
           <span className="text-sm font-semibold uppercase tracking-wide text-blue-700">For hiring teams</span>
           <h2 className="mt-3 text-2xl font-bold text-slate-950">I want to hire</h2>
           <p className="mt-3 flex-1 text-sm leading-6 text-slate-600">
-            Set up your organization, publish job vacancies, and review applications from a hiring dashboard.
+            Search worker profiles by skill, then unlock the contact details of the person you choose.
           </p>
           <ActionForm action={transitionLegacyAccount} className="mt-6">
             <input type="hidden" name="role" value="EMPLOYER" />
-            <SubmitButton variant="dark">Continue as employer</SubmitButton>
+            <SubmitButton variant="dark">Continue as an employer</SubmitButton>
           </ActionForm>
         </Card>
       </div>

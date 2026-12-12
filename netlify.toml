@@ -1,11 +1,16 @@
 # Netlify build settings. Netlify detects Next.js and runs it with its Next.js runtime;
 # secrets are set in the Netlify dashboard (Site configuration > Environment variables), never here.
 [build]
-  command = "npm run build"
-  publish = ".next"
+  # webpack, not Turbopack: when the deploy is built on Windows, Netlify's Next.js adapter cannot load the
+  # Turbopack-built proxy (proxy.ts) while packaging it as an edge function.
+  command = "npx next build --webpack"
+  # Own build folder (next.config.ts reads NEXT_DIST_DIR), so a deploy from this machine never touches the
+  # .next folder a running dev server holds open.
+  publish = ".next-netlify"
 
 [build.environment]
   NODE_VERSION = "22"
+  NEXT_DIST_DIR = ".next-netlify"
 
 [functions]
   directory = "netlify/functions"

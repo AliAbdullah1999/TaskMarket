@@ -1,5 +1,8 @@
 generator client {
   provider = "prisma-client-js"
+  // "native" is this machine; the second is the Linux engine Netlify functions run on, so a deploy
+  // built on Windows still ships an engine the host can load.
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
 }
 
 datasource db {
@@ -10,7 +13,8 @@ datasource db {
 model User {
   id                    String            @id @default(cuid())
   fullName              String
-  email                 String            @unique
+  /// One address may hold one account per role (see lib/services/linked-accounts.ts).
+  email                 String
   passwordHash          String
   phone                 String?
   country               String            @default("PK")
@@ -32,6 +36,8 @@ model User {
   totpLastCounter       Int?
   /// SHA-256 hashes of the single-use recovery codes that have not been used yet.
   totpRecoveryHashes    String[]          @default([])
+  /// Last password sign-in or account switch. Picks the account to open when an email has two.
+  lastSignInAt          DateTime?
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
   candidateProfile      CandidateProfile?
@@ -54,6 +60,10 @@ model User {
   threadReads           MessageThreadRead[]
   messageReports        MessageReport[]   @relation("ReportsFiled")
   reportsResolved       MessageReport[]   @relation("ReportsResolved")
+  unlocksBought         ContactUnlock[]   @relation("UnlocksBought")
+  unlocksOfMe           ContactUnlock[]   @relation("UnlocksOfMe")
+
+  @@unique([email, userType])
 }
 
 /// One online checkout for a membership. The membership is created only when the payment
@@ -62,8 +72,12 @@ model Payment {
   id             String           @id @default(cuid())
   userId         String
   user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  plan           SubscriptionPlan
-  /// Whole rupees, taken from the plan catalogue when the checkout was started.
+  /// The membership plan being bought. Null when the payment is for a contact unlock.
+  plan           SubscriptionPlan?
+  /// The contact unlock being paid for. Null when the payment is for a membership plan.
+  unlockId       String?
+  unlock         ContactUnlock?   @relation(fields: [unlockId], references: [id], onDelete: SetNull)
+  /// Whole rupees, taken from the server's price list when the checkout was started.
   amount         Int
   provider       String
   /// The provider's reference for this checkout (Safepay tracker token).
@@ -78,6 +92,7 @@ model Payment {
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  @@index([unlockId])
 }
 
 /// A candidate's CV (one PDF). Kept in its own table so the file bytes are only ever
@@ -245,10 +260,13 @@ model CandidateProfile {
   skillsNormalized String[] @default([])
   experienceYears  Int?
   isPublic         Boolean  @default(false)
+  /// The kind of work the worker is available for: decides which plans find them and the unlock fee.
+  workType         HireType @default(DAILY_WAGE)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
   @@index([isPublic, updatedAt])
+  @@index([workType, isPublic, updatedAt])
 }
 
 model EmployerProfile {
@@ -550,7 +568,10 @@ enum InterviewMode {
 
 enum SubscriptionPlan {
   CANDIDATE_PRO
+  /// The middle employer plan, shown as "Pro".
   EMPLOYER_GROWTH
+  EMPLOYER_BASIC
+  EMPLOYER_BUSINESS
 }
 
 enum PaymentStatus {
@@ -572,4 +593,49 @@ enum UserStatus {
   PENDING_VERIFICATION
   SUSPENDED
   BANNED
+}
+
+enum HireType {
+  DAILY_WAGE
+  SALARIED
+}
+
+enum UnlockStatus {
+  PENDING
+  UNLOCKED
+  REJECTED
+}
+
+/// An employer's paid access to one worker's contact details (lib/services/unlocks.ts).
+model ContactUnlock {
+  id                 String       @id @default(cuid())
+  employerId         String
+  employer           User         @relation("UnlocksBought", fields: [employerId], references: [id], onDelete: Cascade)
+  candidateId        String
+  candidate          User         @relation("UnlocksOfMe", fields: [candidateId], references: [id], onDelete: Cascade)
+  hireType           HireType
+  /// Whole rupees: the service fee for this kind of hire when the unlock was started.
+  amount             Int
+  status             UnlockStatus @default(PENDING)
+  /// True when the employer pays by transfer and an administrator must confirm it.
+  viaTransfer        Boolean      @default(false)
+  requestedReference String?
+  paymentReference   String?
+  reviewedById       String?
+  reviewNote         String?
+  unlockedAt         DateTime?
+  /// Set on a free replacement: the paid hiring this worker replaces. Two are allowed per hiring.
+  replacesId         String?
+  replaces           ContactUnlock?  @relation("UnlockReplacements", fields: [replacesId], references: [id], onDelete: SetNull)
+  replacements       ContactUnlock[] @relation("UnlockReplacements")
+  /// The employer's stated reason for the replacement.
+  replacementReason  String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  payments           Payment[]
+
+  @@unique([employerId, candidateId])
+  @@index([status, createdAt])
+  @@index([candidateId])
+  @@index([replacesId])
 }

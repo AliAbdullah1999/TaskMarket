@@ -18,11 +18,11 @@
   --color-ink: #10241d;
 
   /* Brand green: buttons, links, active states */
-  --color-brand: #176b52;
-  --color-brand-strong: #10543f;
-  --color-brand-ink: #1f4a39;
-  --color-brand-soft: #e8f0ea;
-  --color-brand-soft-strong: #d9e6dc;
+  --color-brand: #15803d;
+  --color-brand-strong: #166534;
+  --color-brand-ink: #14532d;
+  --color-brand-soft: #e9f6ed;
+  --color-brand-soft-strong: #d2edda;
 
   /* Depth: one quiet shadow for cards, one for menus that float above the page */
   --shadow-card: 0 1px 2px rgb(16 36 29 / 0.05);

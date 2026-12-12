@@ -96,3 +96,10 @@ export async function rejectsWith(promise: Promise<unknown>, pattern: RegExp) {
     return true;
   });
 }
+
+/** Search results carry no names, so tests look them up by profile id, keeping the order. */
+export async function workerNames(items: { id: string }[]) {
+  const rows = await prisma.candidateProfile.findMany({ where: { id: { in: items.map((item) => item.id) } }, select: { id: true, user: { select: { fullName: true } } } });
+  const byId = new Map(rows.map((row) => [row.id, row.user.fullName]));
+  return items.map((item) => byId.get(item.id) ?? "?");
+}

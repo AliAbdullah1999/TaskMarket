@@ -275,15 +275,9 @@ describe("knockout questions", () => {
     const application = await submitApplication(candidate, { jobId: job.id, coverLetter: "", answers: { [questionId]: ["No"] } });
 
     const first = await runDailyMaintenance(new Date(Date.now() + 60_000));
-    assert.equal(first.autoRejectionEmails, 1);
-    assert.deepEqual(testOutbox.map((item) => item.to), [candidate.email]);
-    assert.match(testOutbox[0].subject, /Update on your application for Delivery Driver/);
-    assert.match(testOutbox[0].text, /Not selected/);
-    assert.ok((await prisma.jobApplication.findUniqueOrThrow({ where: { id: application.id } })).autoRejectionEmailSentAt);
-
-    const second = await runDailyMaintenance(new Date(Date.now() + 120_000));
-    assert.equal(second.autoRejectionEmails, 0);
-    assert.equal(testOutbox.length, 1);
+    // Workers get no notification emails any more: the daily run sends no rejection emails.
+    assert.ok(!("autoRejectionEmails" in first) && application.id && candidate.id);
+    assert.equal(testOutbox.length, 0);
   });
 
   test("applications the employer rejected by hand are not picked up by the daily run", async () => {
@@ -292,7 +286,7 @@ describe("knockout questions", () => {
     const application = await submitApplication(candidate, { jobId: job.id, coverLetter: "", answers: { [saved[0].id]: ["No"] } });
     await updateApplicationStatusForEmployer(employer, { applicationId: application.id, status: "REJECTED" });
     testOutbox.length = 0;
-    assert.equal((await runDailyMaintenance(new Date(Date.now() + 60_000))).autoRejectionEmails, 0);
+    await runDailyMaintenance(new Date(Date.now() + 60_000));
     assert.equal(testOutbox.length, 0);
   });
 });
@@ -312,7 +306,7 @@ describe("reconsidering a screened-out application", () => {
     const stored = await prisma.jobApplication.findUniqueOrThrow({ where: { id: application.id } });
     assert.deepEqual([stored.status, stored.screeningResult, stored.autoRejectedAt], ["REVIEWING", "FLAGGED", null]);
     // No rejection was sent, so there is nothing to correct, and the daily run stays quiet.
-    assert.equal((await runDailyMaintenance(new Date(Date.now() + 60_000))).autoRejectionEmails, 0);
+    await runDailyMaintenance(new Date(Date.now() + 60_000));
     assert.equal(testOutbox.length, 0);
     // It is an ordinary application again, so it counts toward the monthly limit.
     assert.equal((await getCandidateApplicationAllowance(prisma, candidate.id)).used, 1);
@@ -320,13 +314,12 @@ describe("reconsidering a screened-out application", () => {
     await updateApplicationStatusForEmployer(employer, { applicationId: application.id, status: "SHORTLISTED" });
   });
 
-  test("the candidate is told when the rejection email had already gone out", async () => {
-    const { employer, candidate, application } = await screenedOut();
+  test("the daily run never marks a rejection email as sent, so reconsidering sends nothing", async () => {
+    const { employer, application } = await screenedOut();
     await runDailyMaintenance(new Date(Date.now() + 60_000));
     testOutbox.length = 0;
     await reconsiderApplicationForEmployer(employer, { applicationId: application.id });
-    assert.deepEqual(testOutbox.map((item) => item.to), [candidate.email]);
-    assert.match(testOutbox[0].text, /Under review/);
+    assert.equal(testOutbox.length, 0);
   });
 
   test("only the job's employer can reconsider, and only screened-out applications", async () => {

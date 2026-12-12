@@ -66,7 +66,7 @@ describe("membership requests", () => {
 });
 
 describe("admin review", () => {
-  test("approval activates a 30-day membership and records who approved it", async () => {
+  test("approval activates a one-year plan and records who approved it", async () => {
     const admin = await createUser("ADMIN");
     const employer = await createUser("EMPLOYER");
     const { id } = await requestMembership(employer, { plan: "EMPLOYER_GROWTH", reference: "" });
@@ -77,7 +77,7 @@ describe("admin review", () => {
     assert.equal(membership.paymentReference, "IBFT-778812");
     assert.equal(membership.reviewedById, admin.id);
     assert.equal(membership.currentPeriodStart?.toISOString(), now.toISOString());
-    assert.equal(membership.currentPeriodEnd?.toISOString(), "2026-12-17T12:00:00.000Z");
+    assert.equal(membership.currentPeriodEnd?.toISOString(), "2027-11-17T12:00:00.000Z");
     const log = await prisma.adminAuditLog.findFirstOrThrow({ where: { targetId: id } });
     assert.equal(log.action, "MEMBERSHIP_APPROVED");
     assert.equal(log.adminId, admin.id);
@@ -128,7 +128,7 @@ describe("admin review", () => {
     await reviewMembershipRequest(admin, approve(id));
     const renewal = await prisma.subscription.findUniqueOrThrow({ where: { id } });
     assert.equal(renewal.currentPeriodStart?.getTime(), currentEnd.getTime());
-    assert.equal(renewal.currentPeriodEnd?.getTime(), addDays(currentEnd, 30).getTime());
+    assert.equal(renewal.currentPeriodEnd?.getTime(), addDays(currentEnd, 365).getTime());
     await rejectsWith(requestMembership(candidate, { plan: "CANDIDATE_PRO", reference: "" }), /renewal has already been approved/);
   });
 });

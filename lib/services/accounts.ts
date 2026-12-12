@@ -1,7 +1,8 @@
-import { CITIES } from "../constants";
+import { CITIES, WORK_TYPES } from "../constants";
 import { prisma } from "../db";
 import { fail } from "../errors";
 import { hashPassword, passwordNeedsRehash, verifyPassword } from "../password";
+import { checkPassword } from "../password-rules";
 import {
   RATE_LIMITS,
   consumeRateLimit,
@@ -13,6 +14,7 @@ import {
 import { assertPlainName, assertSingleLine } from "../text";
 import { isUniqueViolation } from "../transactions";
 import type { Actor } from "./jobs";
+import { accountIdsSharingPassword, isLinkRole, linkRoleLabels } from "./linked-accounts";
 
 export const PHONE_PATTERN = /^(\+92|0)3\d{9}$/;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -21,24 +23,11 @@ export function normalizePhone(value: string) {
   return value.replace(/[\s-]/g, "");
 }
 
-// A short list of the passwords attackers try first. Length and this check matter
-// more than forced symbol rules (NIST SP 800-63B).
-const COMMON_PASSWORDS = new Set([
-  "password1", "password12", "password123", "password1234", "passw0rd", "p@ssw0rd", "qwerty123", "qwerty1234", "abc12345",
-  "abcd1234", "1q2w3e4r", "1qaz2wsx", "12345678a", "a1234567", "a12345678", "iloveyou1", "welcome1", "welcome123",
-  "admin123", "admin1234", "letmein1", "letmein123", "pakistan1", "pakistan123", "pakistan786", "lahore123", "karachi123",
-  "islamabad1", "allah786", "bismillah786", "monkey123", "dragon123", "football1", "cricket123", "sunshine1", "princess1",
-  "changeme1", "test1234", "temp1234", "qazwsx123", "zaq12wsx", "asdf1234", "asdfgh123", "computer1", "master123",
-]);
-
 export function validatePassword(password: string, context: { email?: string } = {}) {
-  if (password.length < 8 || password.length > 128 || !/[a-zA-Z]/.test(password) || !/\d/.test(password)) {
-    fail("Password must be 8–128 characters and include a letter and a number.");
-  }
-  const lower = password.toLowerCase();
-  if (COMMON_PASSWORDS.has(lower)) fail("That password is too common and easy to guess. Please choose a different one.");
-  const emailName = context.email?.split("@")[0]?.toLowerCase() ?? "";
-  if (emailName.length >= 4 && lower.includes(emailName)) fail("Your password should not contain your email address.");
+  const check = checkPassword(password, context.email);
+  if (!check.longEnough || !check.hasLetter || !check.hasNumber) fail("Password must be 8–128 characters and include a letter and a number.");
+  if (check.common) fail("That password is too common and easy to guess. Please choose a different one.");
+  if (check.containsEmail) fail("Your password should not contain your email address.");
 }
 
 export function validateName(fullName: string) {
@@ -52,6 +41,8 @@ export type RegistrationInput = {
   fullName: string;
   email: string;
   phone: string;
+  /** Workers only: "DAILY_WAGE" or "SALARIED". Left out, a worker is registered as daily-wage. */
+  workType?: string;
   city: string;
   password: string;
   userType: string;
@@ -75,17 +66,44 @@ export async function registerUser(input: RegistrationInput) {
   if (!userType) fail("Choose whether you are joining as a candidate or employer.");
   const businessName = userType === "EMPLOYER" ? input.businessName.trim() : "";
 
+  // Workers say which kind of work they are available for. It decides who can find them and the unlock fee.
+  const workType = input.workType === undefined ? "DAILY_WAGE" : WORK_TYPES.find((item) => item === input.workType);
+  if (userType === "CANDIDATE" && !workType) fail("Choose the kind of work you are looking for: daily-wage or salaried.");
+
   validateName(fullName);
   if (email.length > 254 || !EMAIL_PATTERN.test(email)) fail("Please enter a valid email address.");
   if (!(CITIES as readonly string[]).includes(city)) fail("Choose your city.");
+  if (userType === "CANDIDATE" && !phone) fail("Enter your mobile number. Employers who select you will use it to contact you.");
   if (phone && !PHONE_PATTERN.test(phone)) fail("Enter a Pakistani mobile number like 03001234567.");
-  validatePassword(input.password, { email });
   if (userType === "EMPLOYER" && (businessName.length < 2 || businessName.length > 120)) {
     fail("Enter your company name (2–120 characters).");
   }
   assertSingleLine(businessName, "Company name");
   if (!input.acceptTerms) fail("Please accept the Terms of Service and Privacy Policy to create an account.");
   if (input.ip) await enforceRateLimit(rateLimitKey("signup:ip", input.ip), RATE_LIMITS.signupPerIp);
+
+  // An address that already has the other kind of account may add this one, but only
+  // with that account's password: otherwise anyone could attach an account to your email.
+  const existing = await prisma.user.findMany({ where: { email }, select: { userType: true, passwordHash: true, emailVerifiedAt: true, status: true } });
+  let passwordHash: string;
+  let emailVerifiedAt: Date | null = null;
+  if (existing.length) {
+    const [first] = existing;
+    const linkable = existing.length === 1 && isLinkRole(first.userType) && first.userType !== userType && first.status !== "SUSPENDED" && first.status !== "BANNED";
+    if (!linkable || !isLinkRole(first.userType)) fail("An account with this email already exists. Log in instead.");
+    // Counted like a sign-in attempt, so this form cannot be used to guess the password.
+    const attempt = await consumeRateLimit(rateLimitKey("login:account", email), RATE_LIMITS.loginPerAccount);
+    if (!attempt.allowed) tooManyAttempts(attempt.retryAfterSeconds);
+    if (!(await verifyPassword(input.password, first.passwordHash))) {
+      fail(`This email already has ${first.userType === "EMPLOYER" ? "an employer" : "a candidate"} account. To add ${userType === "EMPLOYER" ? "an employer" : "a candidate"} account to it, enter the password you use for your ${linkRoleLabels[first.userType]} account.`);
+    }
+    await resetRateLimit(rateLimitKey("login:account", email));
+    passwordHash = first.passwordHash;
+    emailVerifiedAt = first.emailVerifiedAt;
+  } else {
+    validatePassword(input.password, { email });
+    passwordHash = await hashPassword(input.password);
+  }
 
   try {
     return await prisma.user.create({
@@ -96,9 +114,11 @@ export async function registerUser(input: RegistrationInput) {
         city,
         userType,
         businessName: businessName || null,
-        passwordHash: await hashPassword(input.password),
+        passwordHash,
+        emailVerifiedAt,
+        lastSignInAt: new Date(),
         termsAcceptedAt: new Date(),
-        candidateProfile: userType === "CANDIDATE" ? { create: { skills: [] } } : undefined,
+        candidateProfile: userType === "CANDIDATE" ? { create: { skills: [], isPublic: true, workType: workType ?? "DAILY_WAGE" } } : undefined,
         employerProfile: userType === "EMPLOYER" ? { create: { companyName: businessName } } : undefined,
       },
       select: { id: true, userType: true, sessionVersion: true },
@@ -132,20 +152,28 @@ export async function authenticate(emailInput: string, password: string, context
   const attempt = await consumeRateLimit(accountKey, RATE_LIMITS.loginPerAccount);
   if (!attempt.allowed) tooManyAttempts(attempt.retryAfterSeconds);
 
-  const user = await prisma.user.findUnique({
+  // An email can hold a candidate and an employer account; they share one password.
+  const accounts = await prisma.user.findMany({
     where: { email },
-    select: { id: true, passwordHash: true, status: true, sessionVersion: true, totpEnabledAt: true },
+    select: { id: true, passwordHash: true, status: true, sessionVersion: true, totpEnabledAt: true, lastSignInAt: true },
   });
-  let valid = false;
-  if (user) {
-    valid = await verifyPassword(password, user.passwordHash);
-  } else {
+  const matching: typeof accounts = [];
+  for (const account of accounts) {
+    if (await verifyPassword(password, account.passwordHash)) matching.push(account);
+  }
+  if (!accounts.length) {
     dummyHash ??= hashPassword("connect-hr-timing-equaliser-1");
     await verifyPassword(password, await dummyHash);
   }
-  if (!user || !valid) fail("Incorrect email or password.");
-  if (user.status === "SUSPENDED" || user.status === "BANNED") fail("This account has been suspended. Contact support for help.");
+  if (!matching.length) fail("Incorrect email or password.");
+  // The account used most recently opens; the other is one click away in the account menu.
+  const open = matching
+    .filter((account) => account.status !== "SUSPENDED" && account.status !== "BANNED")
+    .sort((a, b) => (b.lastSignInAt?.getTime() ?? 0) - (a.lastSignInAt?.getTime() ?? 0));
+  const user = open[0];
+  if (!user) fail("This account has been suspended. Contact support for help.");
   await resetRateLimit(accountKey);
+  await prisma.user.update({ where: { id: user.id }, data: { lastSignInAt: new Date() } });
   // Hashes made with older, cheaper settings are upgraded now, while the password is in hand.
   if (passwordNeedsRehash(user.passwordHash)) {
     await prisma.user.updateMany({
@@ -165,6 +193,7 @@ export async function updateAccountDetails(actor: Actor | null, input: { fullNam
   const phone = normalizePhone(input.phone.trim());
   validateName(fullName);
   if (!(CITIES as readonly string[]).includes(city)) fail("Choose your city.");
+  if (actor.userType === "CANDIDATE" && !phone) fail("Enter your mobile number. Employers who select you will use it to contact you.");
   if (phone && !PHONE_PATTERN.test(phone)) fail("Enter a Pakistani mobile number like 03001234567.");
   await prisma.user.update({ where: { id: actor.id }, data: { fullName, city, phone: phone || null } });
 }
@@ -176,20 +205,19 @@ export async function updateAccountDetails(actor: Actor | null, input: { fullNam
 export async function changePassword(actor: Actor | null, input: { currentPassword: string; newPassword: string }) {
   if (!actor) fail("Please log in to continue.");
   await enforceRateLimit(rateLimitKey("password-change", actor.id), RATE_LIMITS.passwordChange);
-  const user = await prisma.user.findUnique({ where: { id: actor.id }, select: { passwordHash: true, email: true } });
+  const user = await prisma.user.findUnique({ where: { id: actor.id }, select: { id: true, userType: true, passwordHash: true, email: true } });
   if (!user || !(await verifyPassword(input.currentPassword, user.passwordHash))) fail("Your current password is incorrect.");
   validatePassword(input.newPassword, { email: user.email });
   if (input.currentPassword === input.newPassword) fail("Choose a new password that is different from your current one.");
   const passwordHash = await hashPassword(input.newPassword);
   // Unused reset links are revoked too: a link sitting in an inbox must not outlive a password change.
-  const [, updated] = await prisma.$transaction([
-    prisma.authToken.deleteMany({ where: { userId: actor.id, purpose: "PASSWORD_RESET" } }),
-    prisma.user.update({
-      where: { id: actor.id },
-      data: { passwordHash, sessionVersion: { increment: 1 } },
-      select: { sessionVersion: true },
-    }),
+  // A linked candidate or employer account shares the password, so it changes (and is signed out) too.
+  const ids = await accountIdsSharingPassword(user);
+  await prisma.$transaction([
+    prisma.authToken.deleteMany({ where: { userId: { in: ids }, purpose: "PASSWORD_RESET" } }),
+    prisma.user.updateMany({ where: { id: { in: ids } }, data: { passwordHash, sessionVersion: { increment: 1 } } }),
   ]);
+  const updated = await prisma.user.findUniqueOrThrow({ where: { id: actor.id }, select: { sessionVersion: true } });
   return updated.sessionVersion;
 }
 

@@ -3,7 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { login } from "@/app/actions/auth";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Field, Notice, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
+import { AuthCard, AuthShell } from "@/components/auth-shell";
+import { Field, Icon, Notice, WithIcon, inputClass } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -13,35 +15,33 @@ export default async function LoginPage(props: PageProps<"/login">) {
   const { next, reset } = await props.searchParams;
 
   return (
-    <main className="mx-auto max-w-md px-5 py-14 sm:px-6 sm:py-20">
-      <p className="text-xs font-semibold uppercase tracking-wider text-brand">Your next chapter</p>
-      <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950">Welcome back</h1>
-      <p className="mt-3 leading-7 text-slate-600">Log in to manage your candidate profile, applications, or job listings.</p>
+    <AuthShell>
+      <AuthCard title="Welcome back" subtitle="Log in to your account.">
 
       {reset === "1" ? <Notice tone="success" className="mt-6">Your password has been changed. Log in with your new password.</Notice> : null}
 
-      <ActionForm action={login} className="mt-8 space-y-5 rounded-xl border border-line bg-white shadow-card p-6 shadow-sm sm:p-8">
+      <ActionForm action={login} className="mt-7 space-y-5">
         <input type="hidden" name="next" value={typeof next === "string" ? next : ""} />
         <Field label="Email">
-          <input name="email" type="email" required autoComplete="email" className={inputClass} />
+          <WithIcon icon="mail"><input name="email" type="email" required maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder="you@example.com" className={`${inputClass} pl-11`} /></WithIcon>
         </Field>
         <Field label="Password">
-          <input name="password" type="password" required autoComplete="current-password" className={inputClass} />
+          <PasswordInput name="password" autoComplete="current-password" placeholder="Your password" />
         </Field>
         <p className="text-right text-sm">
           <Link href="/forgot-password" className="font-semibold text-brand hover:underline">Forgot your password?</Link>
         </p>
-        <SubmitButton className="w-full" pendingLabel="Logging in…">
+        <SubmitButton className="min-h-13 w-full text-base" pendingLabel="Logging in…">
           Log in
+          <Icon name="arrow-right" className="h-5 w-5" />
         </SubmitButton>
       </ActionForm>
 
-      <p className="mt-7 text-center text-sm text-slate-600">
+      <p className="mt-6 text-center text-sm text-slate-600">
         New here?{" "}
-        <Link href="/signup" className="font-semibold text-brand">
-          Create an account
-        </Link>
+        <Link href="/signup" className="font-semibold text-brand hover:underline">Create an account</Link>
       </p>
-    </main>
+      </AuthCard>
+    </AuthShell>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { removeAccount, signOutAllDevices, updateAccount, updatePassword } from "@/app/actions/account";
 import { ActionForm, ConfirmSubmitButton, SubmitButton } from "@/components/action-form";
+import { PasswordInput } from "@/components/password-input";
 import { TwoStepSettings } from "@/components/two-step-settings";
 import { Card, Field, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
@@ -37,8 +38,8 @@ export default async function AccountPage(props: PageProps<"/account">) {
                   {CITIES.map((city) => <option key={city}>{city}</option>)}
                 </select>
               </Field>
-              <Field label="Mobile number" hint="Optional. Pakistani mobile, e.g. 03001234567. Never shown to other users.">
-                <input name="phone" type="tel" autoComplete="tel" placeholder="03001234567" defaultValue={user.phone ?? ""} className={inputClass} />
+              <Field label="Mobile number" hint={user.userType === "CANDIDATE" ? "Pakistani mobile, e.g. 03001234567. Shown only to an employer who unlocks your contact details." : "Optional. Pakistani mobile, e.g. 03001234567."}>
+                <input name="phone" type="tel" autoComplete="tel" required={user.userType === "CANDIDATE"} placeholder="03001234567" defaultValue={user.phone ?? ""} className={inputClass} />
               </Field>
             </div>
             <div className="flex justify-end"><SubmitButton pendingLabel="Saving…">Save details</SubmitButton></div>
@@ -50,13 +51,13 @@ export default async function AccountPage(props: PageProps<"/account">) {
           <ActionForm action={updatePassword} className="mt-5 space-y-5" resetOnSuccess>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Current password">
-                <input name="currentPassword" type="password" required autoComplete="current-password" className={inputClass} />
+                <PasswordInput name="currentPassword" autoComplete="current-password" />
               </Field>
               <Field label="New password" hint="8+ characters with a letter and a number">
-                <input name="newPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" className={inputClass} />
+                <PasswordInput name="newPassword" autoComplete="new-password" meter />
               </Field>
               <Field label="Confirm new password">
-                <input name="confirmPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" className={inputClass} />
+                <PasswordInput name="confirmPassword" autoComplete="new-password" confirmOf="newPassword" />
               </Field>
             </div>
             <div className="flex justify-end"><SubmitButton pendingLabel="Updating…">Update password</SubmitButton></div>
@@ -94,7 +95,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
             <ActionForm action={removeAccount} className="mt-5 space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Current password">
-                  <input name="password" type="password" required autoComplete="current-password" className={inputClass} />
+                  <PasswordInput name="password" autoComplete="current-password" />
                 </Field>
                 <Field label="Type DELETE to confirm">
                   <input name="confirmation" required autoComplete="off" placeholder="DELETE" className={inputClass} />

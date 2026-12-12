@@ -4,9 +4,6 @@ import { expireLapsedMemberships } from "../entitlements";
 import { notifyRenewalDue } from "../notifications";
 import { purgeExpiredRateLimits } from "../rate-limit";
 import { addDays } from "../time";
-import { sendJobAlertDigests } from "./alerts";
-import { sendAutoRejectionEmails } from "./applications";
-import { sendInterviewReminders } from "./interviews";
 import { reconcilePayments } from "./payments";
 import { purgeExpiredTokens } from "./recovery";
 
@@ -50,9 +47,8 @@ export async function runDailyMaintenance(now = new Date()) {
     await notifyRenewalDue(subscription.id);
     renewalReminders += 1;
   }
-  const jobAlertEmails = await sendJobAlertDigests(now);
   const { confirmedPayments } = await reconcilePayments(now);
-  const autoRejectionEmails = await sendAutoRejectionEmails(now);
-  const interviewReminders = await sendInterviewReminders(now);
-  return { expiredMemberships, purgedTokens, renewalReminders, jobAlertEmails, confirmedPayments, autoRejectionEmails, interviewReminders };
+  // Workers receive no emails beyond confirming their address: job alerts, application and
+  // interview emails belonged to the job board and are no longer sent.
+  return { expiredMemberships, purgedTokens, renewalReminders, confirmedPayments };
 }

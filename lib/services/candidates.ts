@@ -1,22 +1,27 @@
-import type { Prisma } from "@prisma/client";
+import type { HireType, Prisma } from "@prisma/client";
 import { PAGE_SIZE } from "../constants";
 import { prisma } from "../db";
 
-/** Only these fields ever leave the database for employer search. No email, phone or account data. */
+/**
+ * Only these fields ever leave the database for employer search: the technical profile.
+ * No name, email, phone or account data; those are shown by lib/services/unlocks.ts after
+ * the employer pays. Free text is passed through redactContact before display.
+ */
 export const PUBLIC_CANDIDATE_SELECT = {
   id: true,
   headline: true,
   summary: true,
   skills: true,
   experienceYears: true,
+  workType: true,
   updatedAt: true,
-  user: { select: { fullName: true, city: true } },
+  user: { select: { city: true } },
 } satisfies Prisma.CandidateProfileSelect;
 
 /**
- * A profile is searchable only when the candidate opted in and the account is an active
- * candidate with a confirmed email address. Invitations are emailed to the candidate, so
- * an account registered with someone else's address must never be reachable this way.
+ * A profile is searchable only while the worker keeps it visible and the account is an
+ * active worker with a confirmed email address, so the contact details an employer pays
+ * for are ones the worker has proved are theirs.
  */
 export const SEARCHABLE_CANDIDATE_WHERE: Prisma.CandidateProfileWhereInput = {
   isPublic: true,
@@ -38,6 +43,10 @@ export type CandidateSearch = {
   /** Defaults to "match" when several skills are given, otherwise "recent". */
   sort?: string;
   page?: number;
+  /** The worker categories the employer's plan covers. Omitted means every category. */
+  allowedWorkTypes?: readonly HireType[];
+  /** The employer's own filter: one category, or anything else for all they are allowed. */
+  workType?: string;
 };
 
 /** Splits the skill box into at most five distinct lower-case skills. */
@@ -56,6 +65,9 @@ export async function searchCandidates(search: CandidateSearch) {
   const sort: CandidateSort = skills.length > 1 ? requested ?? "match" : requested === "experience" ? "experience" : "recent";
 
   const filters: Prisma.CandidateProfileWhereInput[] = [SEARCHABLE_CANDIDATE_WHERE];
+  if (search.allowedWorkTypes) filters.push({ workType: { in: [...search.allowedWorkTypes] } });
+  const workType = search.workType === "DAILY_WAGE" || search.workType === "SALARIED" ? search.workType : null;
+  if (workType) filters.push({ workType });
   if (city) filters.push({ user: { city } });
   if (minExperience !== null) filters.push({ experienceYears: { gte: minExperience } });
   if (skills.length) filters.push({ skillsNormalized: { hasSome: skills } });
@@ -64,7 +76,6 @@ export async function searchCandidates(search: CandidateSearch) {
       OR: [
         { headline: { contains: q, mode: "insensitive" } },
         { summary: { contains: q, mode: "insensitive" } },
-        { user: { fullName: { contains: q, mode: "insensitive" } } },
         { skillsNormalized: { has: q.toLowerCase() } },
       ],
     });
@@ -98,9 +109,15 @@ export async function searchCandidates(search: CandidateSearch) {
   return { items, total, page, pageCount, skills, sort };
 }
 
-export function getSearchableCandidate(profileId: string) {
+/** One searchable profile; with `allowedWorkTypes`, only when the employer's plan covers the worker's category. */
+export function getSearchableCandidate(profileId: string, allowedWorkTypes?: readonly HireType[]) {
   return prisma.candidateProfile.findFirst({
-    where: { AND: [{ id: profileId }, SEARCHABLE_CANDIDATE_WHERE] },
+    where: { AND: [{ id: profileId }, SEARCHABLE_CANDIDATE_WHERE, allowedWorkTypes ? { workType: { in: [...allowedWorkTypes] } } : {}] },
     select: PUBLIC_CANDIDATE_SELECT,
   });
+}
+
+/** A short public reference for a worker whose name is hidden, e.g. "W-7F3K2A". */
+export function workerRef(profileId: string) {
+  return `W-${profileId.slice(-6).toUpperCase()}`;
 }

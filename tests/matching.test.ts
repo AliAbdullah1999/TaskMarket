@@ -4,7 +4,7 @@ import { matchSkills, scoreMatch, searchableText, titlesOverlap } from "../lib/m
 import { searchCandidates } from "../lib/services/candidates";
 import { getRecommendedCandidates, getRecommendedJobs } from "../lib/services/matching";
 import { saveCandidateProfile } from "../lib/services/profiles";
-import { activateMembership, createJob, createUser, prisma, rejectsWith, resetDb } from "./helpers";
+import { activateMembership, createJob, createUser, prisma, rejectsWith, resetDb, workerNames } from "./helpers";
 
 beforeEach(resetDb);
 after(() => prisma.$disconnect());
@@ -117,9 +117,9 @@ describe("recommended candidates for employers", () => {
     await prisma.jobApplication.create({ data: { jobId: target.id, candidateId: applicant.id, employerId: employer.id } });
 
     const result = await getRecommendedCandidates(employer, target.id);
-    assert.deepEqual(result.items.map((item) => item.candidate.user.fullName), ["Strong", "Partial"]);
+    assert.deepEqual(await workerNames(result.items.map((item) => item.candidate)), ["Strong", "Partial"]);
     assert.deepEqual(result.items[1].matchedSkills, ["Excel"]);
-    assert.deepEqual(Object.keys(result.items[0].candidate.user).sort(), ["city", "fullName"]);
+    assert.deepEqual(Object.keys(result.items[0].candidate.user).sort(), ["city"]);
   });
 });
 
@@ -132,7 +132,7 @@ describe("candidate search ranking", () => {
     const result = await searchCandidates({ skill: "react, TypeScript, sql, react" });
     assert.deepEqual(result.skills, ["react", "typescript", "sql"]);
     assert.equal(result.sort, "match");
-    assert.deepEqual(result.items.map((c) => c.user.fullName), ["Three", "Two", "One"]);
+    assert.deepEqual(await workerNames(result.items), ["Three", "Two", "One"]);
     assert.equal(result.total, 3);
   });
 
@@ -141,7 +141,7 @@ describe("candidate search ranking", () => {
     await candidate({ name: "Unknown", skills: ["SQL"] });
     await candidate({ name: "Senior", skills: ["SQL"], years: 9 });
     const result = await searchCandidates({ sort: "experience" });
-    assert.deepEqual(result.items.map((c) => c.user.fullName), ["Senior", "Junior", "Unknown"]);
+    assert.deepEqual(await workerNames(result.items), ["Senior", "Junior", "Unknown"]);
     assert.equal((await searchCandidates({ sort: "nonsense" })).sort, "recent");
   });
 });

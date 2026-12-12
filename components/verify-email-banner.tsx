@@ -1,5 +1,5 @@
-import { resendVerificationEmail } from "@/app/actions/auth";
-import { ActionForm, SubmitButton } from "@/components/action-form";
+import Link from "next/link";
+import { buttonClass } from "@/components/ui";
 
 /** Shown on every signed-in page until the member confirms their email address. */
 export function VerifyEmailBanner({ email, userType }: { email: string; userType: "CANDIDATE" | "EMPLOYER" }) {
@@ -7,12 +7,10 @@ export function VerifyEmailBanner({ email, userType }: { email: string; userType
     <div role="status" className="border-b border-amber-200 bg-amber-50 px-5 py-3 sm:px-6">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className="text-sm leading-6 text-amber-950">
-          <span className="font-semibold">Confirm your email address.</span> We sent a link to {email}. You need to confirm it before you can{" "}
-          {userType === "CANDIDATE" ? "apply for jobs" : "publish jobs or invite candidates"}.
+          <span className="font-semibold">Confirm your email address.</span> We sent a 6-digit code to {email}.{" "}
+          {userType === "CANDIDATE" ? "Employers cannot find your profile until you confirm it." : "You need to confirm it before you can unlock contact details."}
         </p>
-        <ActionForm action={resendVerificationEmail} className="flex flex-wrap items-center gap-3 [&>p]:mt-0">
-          <SubmitButton variant="secondary" className="px-4 py-2" pendingLabel="Sending…">Resend email</SubmitButton>
-        </ActionForm>
+        <Link href="/verify-email" className={`${buttonClass.secondary} min-h-10 px-4 py-2`}>Enter code</Link>
       </div>
     </div>
   );

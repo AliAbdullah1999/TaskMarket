@@ -5,7 +5,7 @@ import { ActionForm, ConfirmSubmitButton, SubmitButton } from "@/components/acti
 import { Badge, Card, PageHeader, StatTile, inputClass } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { activeJobWhere, expireLapsedMemberships } from "@/lib/entitlements";
+import { expireLapsedMemberships } from "@/lib/entitlements";
 import { formatDate, planLabels } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -15,6 +15,8 @@ const actionLabels: Record<string, string> = {
   MEMBERSHIP_REJECTED: "Rejected membership",
   ACCOUNT_SUSPENDED: "Suspended account",
   ACCOUNT_REACTIVATED: "Reactivated account",
+  CONTACT_UNLOCK_APPROVED: "Approved a contact unlock",
+  CONTACT_UNLOCK_REJECTED: "Rejected a contact unlock",
   JOB_REMOVED: "Removed job listing",
   MESSAGE_REMOVED: "Removed a reported message",
   MESSAGE_REPORT_DISMISSED: "Dismissed a message report",
@@ -25,7 +27,7 @@ export default async function AdminPage() {
   const now = new Date();
   await expireLapsedMemberships(prisma, now);
 
-  const [pending, candidateCount, employerCount, openJobs, totalApplications, activeMemberships, auditLog] = await Promise.all([
+  const [pending, candidateCount, employerCount, pendingUnlocks, unlockedContacts, activeMemberships, auditLog] = await Promise.all([
     prisma.subscription.findMany({
       where: { status: "REQUESTED" },
       orderBy: { createdAt: "asc" },
@@ -33,8 +35,8 @@ export default async function AdminPage() {
     }),
     prisma.user.count({ where: { userType: "CANDIDATE" } }),
     prisma.user.count({ where: { userType: "EMPLOYER" } }),
-    prisma.job.count({ where: activeJobWhere(now) }),
-    prisma.jobApplication.count(),
+    prisma.contactUnlock.count({ where: { status: "PENDING", viaTransfer: true } }),
+    prisma.contactUnlock.count({ where: { status: "UNLOCKED" } }),
     prisma.subscription.count({
       where: { status: "ACTIVE", currentPeriodEnd: { gt: now }, OR: [{ currentPeriodStart: null }, { currentPeriodStart: { lte: now } }] },
     }),
@@ -53,13 +55,13 @@ export default async function AdminPage() {
 
   return (
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
-      <PageHeader eyebrow="Operations" title="Admin console" description="Platform activity at a glance. Approve membership requests only after confirming payment in your external payment channel." />
+      <PageHeader eyebrow="Operations" title="Admin console" description="Platform activity at a glance. Approve plan requests and contact unlocks only after confirming payment in your external payment channel." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-        <StatTile label="Candidates" value={candidateCount.toLocaleString()} />
+        <StatTile label="Workers" value={candidateCount.toLocaleString()} />
         <StatTile label="Employers" value={employerCount.toLocaleString()} />
-        <StatTile label="Open jobs" value={openJobs.toLocaleString()} hint="Open and not expired" />
-        <StatTile label="Applications" value={totalApplications.toLocaleString()} />
-        <StatTile label="Pending requests" value={pending.length.toLocaleString()} />
+        <StatTile label="Contacts unlocked" value={unlockedContacts.toLocaleString()} hint="Service fees paid" />
+        <StatTile label="Unlocks to review" value={pendingUnlocks.toLocaleString()} hint="Paid by bank transfer" />
+        <StatTile label="Plan requests" value={pending.length.toLocaleString()} />
         <StatTile label="Active memberships" value={activeMemberships.toLocaleString()} />
       </div>
 
@@ -127,8 +129,7 @@ export default async function AdminPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold tracking-tight text-slate-950">Recent administrative actions</h2>
           <div className="flex items-center gap-4">
-            <Link href="/admin/reports" className="text-sm font-semibold text-brand hover:underline">Message reports →</Link>
-            <Link href="/admin/jobs" className="text-sm font-semibold text-brand hover:underline">Moderate jobs →</Link>
+            <Link href="/admin/unlocks" className="text-sm font-semibold text-brand hover:underline">Contact unlocks{pendingUnlocks ? ` (${pendingUnlocks})` : ""} →</Link>
             <Link href="/admin/accounts" className="text-sm font-semibold text-brand hover:underline">Manage accounts →</Link>
           </div>
         </div>

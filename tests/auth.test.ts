@@ -21,7 +21,7 @@ beforeEach(resetDb);
 after(() => prisma.$disconnect());
 
 describe("registration", () => {
-  test("registers a candidate with a hashed password and private profile", async () => {
+  test("registers a worker with a hashed password and a profile employers can find", async () => {
     const user = await registerUser(base);
     const stored = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, include: { candidateProfile: true } });
     assert.equal(stored.userType, "CANDIDATE");
@@ -29,7 +29,7 @@ describe("registration", () => {
     assert.equal(stored.phone, "03001234567");
     assert.notEqual(stored.passwordHash, base.password);
     assert.ok(await verifyPassword(base.password, stored.passwordHash));
-    assert.equal(stored.candidateProfile?.isPublic, false);
+    assert.equal(stored.candidateProfile?.isPublic, true);
   });
 
   test("registers an employer with a company profile", async () => {
@@ -89,14 +89,15 @@ describe("account settings", () => {
   test("updates only the signed-in user's own details", async () => {
     const me = await createUser("CANDIDATE");
     const other = await createUser("CANDIDATE", { fullName: "Other Person" });
-    await updateAccountDetails(me, { fullName: "New Name", city: "Multan", phone: "" });
+    await rejectsWith(updateAccountDetails(me, { fullName: "New Name", city: "Multan", phone: "" }), /mobile number/);
+    await updateAccountDetails(me, { fullName: "New Name", city: "Multan", phone: "03211234567" });
     const [mine, theirs] = await Promise.all([
       prisma.user.findUniqueOrThrow({ where: { id: me.id } }),
       prisma.user.findUniqueOrThrow({ where: { id: other.id } }),
     ]);
     assert.equal(mine.fullName, "New Name");
     assert.equal(mine.city, "Multan");
-    assert.equal(mine.phone, null);
+    assert.equal(mine.phone, "03211234567");
     assert.equal(theirs.fullName, "Other Person");
   });
 

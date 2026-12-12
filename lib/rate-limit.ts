@@ -18,6 +18,8 @@ export const RATE_LIMITS = {
   /** Wrong authenticator or recovery codes for one account, at sign-in or during setup. */
   twoFactorCode: { limit: 5, windowSeconds: 15 * 60 },
   membershipRequest: { limit: 6, windowSeconds: 60 * 60 },
+  /** Transfer requests and replacements for contact unlocks. An employer may hire a whole crew in one sitting. */
+  unlockRequest: { limit: 60, windowSeconds: 60 * 60 },
   accountDeletion: { limit: 5, windowSeconds: 15 * 60 },
   /** Reset emails to one address; further requests in the window are silently ignored. */
   passwordResetPerEmail: { limit: 3, windowSeconds: 60 * 60 },
@@ -37,6 +39,8 @@ export const RATE_LIMITS = {
   interviewChange: { limit: 30, windowSeconds: 60 * 60 },
   /** Reports of messages by one member. Each one is read by an administrator. */
   messageReport: { limit: 10, windowSeconds: 24 * 60 * 60 },
+  /** Wrong email confirmation codes for one account. */
+  verificationCode: { limit: 6, windowSeconds: 15 * 60 },
 } satisfies Record<string, RateLimitRule>;
 
 /** Keys never contain raw emails or addresses; they are hashed first. */

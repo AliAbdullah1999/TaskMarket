@@ -15,7 +15,7 @@ import { createJob, createUser, prisma, rejectsWith, resetDb } from "./helpers";
 const base = {
   fullName: "Bilal Ahmed",
   email: "bilal@example.com",
-  phone: "",
+  phone: "03001234567",
   city: "Karachi",
   password: "correct-horse-7",
   userType: "CANDIDATE",

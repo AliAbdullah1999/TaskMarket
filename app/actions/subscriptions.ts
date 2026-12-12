@@ -2,10 +2,17 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { type ActionState, runAction, text } from "@/lib/action-state";
+import { type ActionState, fail, runAction, text } from "@/lib/action-state";
 import { getCurrentUser } from "@/lib/auth";
 import { cancelMembershipRequest, requestMembership } from "@/lib/services/memberships";
 import { startCheckout } from "@/lib/services/payments";
+
+/** Workers never pay: only employer accounts can buy a plan. */
+async function employerActor() {
+  const user = await getCurrentUser();
+  if (user && user.userType !== "EMPLOYER") fail("Plans are for employer accounts. Workers use the platform free of charge.");
+  return user;
+}
 
 function revalidateMembershipViews() {
   revalidatePath("/pricing");
@@ -15,7 +22,7 @@ function revalidateMembershipViews() {
 
 export async function requestSubscription(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction(async () => {
-    await requestMembership(await getCurrentUser(), { plan: text(formData, "plan"), reference: text(formData, "reference") });
+    await requestMembership(await employerActor(), { plan: text(formData, "plan"), reference: text(formData, "reference") });
     revalidateMembershipViews();
     return "Request submitted. Your plan stays the same until an administrator confirms your payment.";
   });
@@ -25,7 +32,7 @@ export async function requestSubscription(_prev: ActionState, formData: FormData
 export async function payOnline(_prev: ActionState, formData: FormData): Promise<ActionState> {
   let url = "";
   const result = await runAction(async () => {
-    url = (await startCheckout(await getCurrentUser(), { plan: text(formData, "plan") })).url;
+    url = (await startCheckout(await employerActor(), { plan: text(formData, "plan") })).url;
   });
   if (result?.error) return result;
   redirect(url);

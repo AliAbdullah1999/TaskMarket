@@ -16,6 +16,7 @@ import {
   resendVerification,
   resetPasswordWithToken,
   sendVerificationEmail,
+  verifyEmailWithCode,
   verifyEmailWithToken,
 } from "../lib/services/recovery";
 import { addDays } from "../lib/time";
@@ -47,6 +48,15 @@ function tokenFromEmail(to: string) {
   return token;
 }
 
+/** The 6-digit code inside the most recent confirmation email to `to`. */
+function codeFromEmail(to: string) {
+  const message = testOutbox.findLast((item) => item.to === to);
+  assert.ok(message, `expected an email to ${to}`);
+  const code = message.text.match(/\b(\d{6})\b/)?.[1];
+  assert.ok(code, "expected a 6-digit code");
+  return code;
+}
+
 async function candidateWithPublicProfile(name = "Sara Malik") {
   const user = await createUser("CANDIDATE", { fullName: name });
   const profile = await prisma.candidateProfile.update({
@@ -57,26 +67,28 @@ async function candidateWithPublicProfile(name = "Sara Malik") {
 }
 
 describe("email verification", () => {
-  test("new accounts start unverified and the emailed link verifies them", async () => {
+  test("new accounts start unverified and the emailed code verifies them", async () => {
     const user = await registerUser(base);
+    const actor = { id: user.id, userType: "CANDIDATE" as const };
     await sendVerificationEmail(user.id);
     assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt, null);
-    const token = tokenFromEmail(base.email);
-    assert.equal(await verifyEmailWithToken(token), true);
+    const code = codeFromEmail(base.email);
+    await verifyEmailWithCode(actor, code);
     assert.ok((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt);
-    // Opening the same link again still reports success; a made-up link does not.
-    assert.equal(await verifyEmailWithToken(token), true);
+    // Entering it again is harmless; the email carries no link, and a made-up one confirms nothing.
+    await verifyEmailWithCode(actor, code);
+    assert.ok(!/token=/.test(testOutbox.findLast((item) => item.to === base.email)!.text));
     assert.equal(await verifyEmailWithToken("not-a-real-token"), false);
   });
 
-  test("only a hash of the token is stored, and links expire", async () => {
+  test("only a hash of the code is stored, and codes expire", async () => {
     const user = await registerUser(base);
     await sendVerificationEmail(user.id);
-    const token = tokenFromEmail(base.email);
+    const code = codeFromEmail(base.email);
     const stored = await prisma.authToken.findFirstOrThrow({ where: { userId: user.id } });
-    assert.equal(stored.tokenHash, hashToken(token));
-    assert.notEqual(stored.tokenHash, token);
-    assert.equal(await verifyEmailWithToken(token, addDays(new Date(), 3)), false);
+    assert.notEqual(stored.tokenHash, code);
+    assert.notEqual(stored.tokenHash, hashToken(code));
+    await rejectsWith(verifyEmailWithCode({ id: user.id, userType: "CANDIDATE" as const }, code, addDays(new Date(), 3)), /not correct or has expired/);
   });
 
   test("a reset link cannot be used as a verification link", async () => {
@@ -188,7 +200,7 @@ describe("notifications", () => {
     const second = await requestMembership(candidate, { plan: "CANDIDATE_PRO", reference: "" });
     await reviewMembershipRequest(admin, { subscriptionId: second.id, decision: "reject", paymentReference: "", note: "Payment not received" });
     assert.deepEqual(testOutbox.map((item) => item.to), [employer.email, candidate.email]);
-    assert.match(testOutbox[0].subject, /Employer Growth membership is active/);
+    assert.match(testOutbox[0].subject, /Employer Pro membership is active/);
     assert.match(testOutbox[1].text, /Reason: Payment not received/);
   });
 });
@@ -337,7 +349,7 @@ describe("daily maintenance", () => {
     const first = await runDailyMaintenance(now);
     assert.equal(first.renewalReminders, 1);
     assert.deepEqual(testOutbox.map((item) => item.to), [dueSoon.email]);
-    assert.match(testOutbox[0].subject, /Employer Growth membership ends on/);
+    assert.match(testOutbox[0].subject, /Employer Pro membership ends on/);
     const second = await runDailyMaintenance(now);
     assert.equal(second.renewalReminders, 0);
     assert.equal(testOutbox.length, 1);

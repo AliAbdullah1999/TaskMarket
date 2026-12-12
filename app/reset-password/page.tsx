@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { resetPassword } from "@/app/actions/auth";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { Field, Notice, buttonClass, inputClass } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
+import { Field, Notice, buttonClass } from "@/components/ui";
 import { isPasswordResetTokenValid } from "@/lib/services/recovery";
 
 export const metadata: Metadata = { title: "Choose a new password", robots: { index: false }, referrer: "no-referrer" };
@@ -22,10 +23,10 @@ export default async function ResetPasswordPage(props: PageProps<"/reset-passwor
           <ActionForm action={resetPassword} className="mt-8 space-y-5 rounded-xl border border-line bg-white shadow-card p-6 shadow-sm sm:p-8">
             <input type="hidden" name="token" value={value} />
             <Field label="New password" hint="8+ characters with a letter and a number">
-              <input name="newPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" className={inputClass} />
+              <PasswordInput name="newPassword" autoComplete="new-password" meter />
             </Field>
             <Field label="Confirm new password">
-              <input name="confirmPassword" type="password" required minLength={8} maxLength={128} autoComplete="new-password" className={inputClass} />
+              <PasswordInput name="confirmPassword" autoComplete="new-password" confirmOf="newPassword" />
             </Field>
             <SubmitButton className="w-full" pendingLabel="Saving…">Save new password</SubmitButton>
           </ActionForm>

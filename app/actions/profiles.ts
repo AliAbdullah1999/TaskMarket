@@ -15,11 +15,12 @@ export async function updateCandidateProfile(_prev: ActionState, formData: FormD
       skills: text(formData, "skills"),
       experienceYears: int(formData, "experienceYears"),
       isPublic: formData.get("isPublic") === "on",
+      workType: text(formData, "workType"),
     });
     revalidatePath("/profile");
     revalidatePath("/dashboard");
     revalidatePath("/candidates");
-    return "Candidate profile saved.";
+    return "Profile saved.";
   });
 }
 
@@ -33,7 +34,6 @@ export async function updateEmployerProfile(_prev: ActionState, formData: FormDa
     });
     revalidatePath("/profile");
     revalidatePath("/dashboard");
-    revalidatePath("/jobs");
     return "Company profile saved.";
   });
 }
@@ -52,7 +52,7 @@ export async function transitionLegacyAccount(_prev: ActionState, formData: Form
       if (role === "CANDIDATE") {
         await tx.candidateProfile.upsert({
           where: { userId: user.id },
-          create: { userId: user.id, skills: [], isPublic: false },
+          create: { userId: user.id, skills: [], isPublic: true },
           update: {},
         });
       } else {

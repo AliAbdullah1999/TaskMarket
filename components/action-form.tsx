@@ -78,7 +78,7 @@ export function SubmitButton({
 }) {
   const pending = useContext(PendingContext);
   const styles = {
-    primary: "bg-brand text-white hover:bg-brand-strong",
+    primary: "bg-linear-to-b from-brand to-brand-strong text-white shadow-sm shadow-brand/30 hover:from-brand-strong hover:to-brand-strong",
     secondary: "border border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50",
     danger: "border border-rose-200 bg-white text-rose-700 hover:bg-rose-50",
     dark: "bg-slate-900 text-white hover:bg-slate-700",
@@ -87,7 +87,7 @@ export function SubmitButton({
     <button
       type="submit"
       disabled={pending}
-      className={`inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${styles} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${styles} ${className}`}
     >
       {pending ? (pendingLabel ?? "Working…") : children}
     </button>

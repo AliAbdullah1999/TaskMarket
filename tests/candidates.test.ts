@@ -3,7 +3,7 @@ import { after, beforeEach, describe, test } from "node:test";
 import { canSearchCandidates } from "../lib/entitlements";
 import { getSearchableCandidate, searchCandidates } from "../lib/services/candidates";
 import { saveCandidateProfile, saveEmployerProfile } from "../lib/services/profiles";
-import { activateMembership, createUser, prisma, rejectsWith, resetDb } from "./helpers";
+import { activateMembership, createUser, prisma, rejectsWith, resetDb, workerNames } from "./helpers";
 
 beforeEach(resetDb);
 after(() => prisma.$disconnect());
@@ -37,24 +37,24 @@ describe("candidate search results", () => {
     const hidden = await candidate({ name: "Private Person", isPublic: false });
     await candidate({ name: "Suspended Person", isPublic: true, status: "SUSPENDED" });
     const result = await searchCandidates({});
-    assert.deepEqual(result.items.map((c) => c.user.fullName), ["Visible Person"]);
+    assert.deepEqual(await workerNames(result.items), ["Visible Person"]);
     assert.equal(await getSearchableCandidate(hidden.id), null);
   });
 
   test("results never include email, phone or account fields", async () => {
     const profile = await candidate({ name: "Public Person", isPublic: true });
     const [item] = (await searchCandidates({})).items;
-    assert.deepEqual(Object.keys(item.user).sort(), ["city", "fullName"]);
+    assert.deepEqual(Object.keys(item.user).sort(), ["city"]);
     assert.ok(!("userId" in item));
     const single = await getSearchableCandidate(profile.id);
-    assert.deepEqual(Object.keys(single!.user).sort(), ["city", "fullName"]);
+    assert.deepEqual(Object.keys(single!.user).sort(), ["city"]);
   });
 
   test("filters by keyword, skill, city and minimum experience together", async () => {
     await candidate({ name: "Sara React", city: "Lahore", isPublic: true, skills: ["React", "TypeScript"], years: 5 });
     await candidate({ name: "Ali React", city: "Karachi", isPublic: true, skills: ["React"], years: 1 });
     await candidate({ name: "Zain Finance", city: "Lahore", isPublic: true, skills: ["Accounting"], years: 8 });
-    const names = async (search: Parameters<typeof searchCandidates>[0]) => (await searchCandidates(search)).items.map((c) => c.user.fullName).sort();
+    const names = async (search: Parameters<typeof searchCandidates>[0]) => (await workerNames((await searchCandidates(search)).items)).sort();
     assert.deepEqual(await names({ skill: "react" }), ["Ali React", "Sara React"]);
     assert.deepEqual(await names({ q: "typescript" }), ["Sara React"]);
     assert.deepEqual(await names({ skill: "React", city: "Lahore" }), ["Sara React"]);

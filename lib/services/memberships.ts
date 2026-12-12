@@ -1,7 +1,7 @@
 import type { Prisma, SubscriptionPlan } from "@prisma/client";
-import { MEMBERSHIP_DAYS, PLAN_PRICES, RENEWAL_WINDOW_DAYS } from "../constants";
+import { EMPLOYER_PLAN_ORDER, MEMBERSHIP_DAYS, PLAN_PRICES, RENEWAL_WINDOW_DAYS } from "../constants";
 import { prisma } from "../db";
-import { activeMembershipWhere } from "../entitlements";
+import { activeMembershipWhere, isEmployerPlan, planRank } from "../entitlements";
 import { fail } from "../errors";
 import { notifyMembershipReviewed } from "../notifications";
 import { RATE_LIMITS, enforceRateLimit, rateLimitKey } from "../rate-limit";
@@ -9,15 +9,25 @@ import { addDays } from "../time";
 import { serializable } from "../transactions";
 import type { Actor } from "./jobs";
 
-const PLAN_FOR_ROLE: Partial<Record<Actor["userType"], SubscriptionPlan>> = {
-  CANDIDATE: "CANDIDATE_PRO",
-  EMPLOYER: "EMPLOYER_GROWTH",
+const PLANS_FOR_ROLE: Partial<Record<Actor["userType"], readonly SubscriptionPlan[]>> = {
+  CANDIDATE: ["CANDIDATE_PRO"],
+  EMPLOYER: EMPLOYER_PLAN_ORDER,
 };
 
 const REFERENCE_PATTERN = /^[\w\-./# ]{3,100}$/;
 
-export function planForRole(userType: Actor["userType"]) {
-  return PLAN_FOR_ROLE[userType] ?? null;
+/** The plans an account type can buy, lowest first. Empty for administrators. */
+export function plansForRole(userType: Actor["userType"]): readonly SubscriptionPlan[] {
+  return PLANS_FOR_ROLE[userType] ?? [];
+}
+
+/** Checks a plan name from a form against the plans this account may buy. */
+export function parsePlanForActor(actor: Actor, value: string): SubscriptionPlan {
+  const plans = plansForRole(actor.userType);
+  if (!plans.length) fail("This account type does not have membership plans.");
+  const plan = plans.find((item) => item === value);
+  if (!plan) fail("That plan is not available for this account type.");
+  return plan;
 }
 
 /**
@@ -29,24 +39,26 @@ export async function assertMayStartMembership(tx: Prisma.TransactionClient, use
   const pending = await tx.subscription.findFirst({ where: { userId, status: "REQUESTED" }, select: { id: true } });
   if (pending) fail("You already have a plan request awaiting review.");
 
+  // The employer plans form one ladder: holding any of them counts as "already has a plan".
+  const family: readonly SubscriptionPlan[] = isEmployerPlan(plan) ? EMPLOYER_PLAN_ORDER : [plan];
+  const actives = await tx.subscription.findMany({ where: activeMembershipWhere(userId, family, now), select: { plan: true, currentPeriodEnd: true } });
+  const active = actives.sort((a, b) => planRank(b.plan) - planRank(a.plan))[0];
+  // Moving to a higher plan is allowed at any time; it starts at once and runs a full period.
+  if (active && planRank(plan) > planRank(active.plan)) return;
+
   const upcoming = await tx.subscription.findFirst({
-    where: { userId, plan, status: "ACTIVE", currentPeriodStart: { gt: now } },
+    where: { userId, plan: { in: [...family] }, status: "ACTIVE", currentPeriodStart: { gt: now } },
     select: { id: true },
   });
   if (upcoming) fail("Your renewal has already been approved.");
 
-  const active = await tx.subscription.findFirst({
-    where: activeMembershipWhere(userId, plan, now),
-    orderBy: { currentPeriodEnd: "desc" },
-    select: { currentPeriodEnd: true },
-  });
   if (active?.currentPeriodEnd && now < addDays(active.currentPeriodEnd, -RENEWAL_WINDOW_DAYS)) {
     fail(`You already have an active plan. You can request a renewal in the last ${RENEWAL_WINDOW_DAYS} days of your membership.`);
   }
 }
 
 /**
- * The period a newly paid membership covers: 30 days from now, or from the end of the
+ * The period a newly paid membership covers: one year from now, or from the end of the
  * member's current period of the same plan, so a renewal never shortens paid time.
  */
 export async function nextMembershipPeriod(tx: Prisma.TransactionClient, userId: string, plan: SubscriptionPlan, now: Date) {
@@ -65,9 +77,7 @@ export async function requestMembership(
   now = new Date(),
 ) {
   if (!actor) fail("Please log in to request a plan.");
-  const plan = planForRole(actor.userType);
-  if (!plan) fail("This account type does not have membership plans.");
-  if (input.plan !== plan) fail("That plan is not available for this account type.");
+  const plan = parsePlanForActor(actor, input.plan);
   const reference = input.reference.trim();
   if (reference && !REFERENCE_PATTERN.test(reference)) {
     fail("Payment reference must be 3–100 letters, numbers, spaces or - . / # characters.");

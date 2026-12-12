@@ -25,6 +25,8 @@ export type CandidateProfileInput = {
   skills: string;
   experienceYears: number | null;
   isPublic: boolean;
+  /** "DAILY_WAGE" or "SALARIED". Left out, the category is not changed. */
+  workType?: string;
 };
 
 /** Saves the signed-in candidate's own profile. The profile owner always comes from the session. */
@@ -34,6 +36,8 @@ export async function saveCandidateProfile(actor: Actor | null, input: Candidate
   const summary = input.summary.trim();
   const skills = parseSkills(input.skills);
   const { experienceYears, isPublic } = input;
+  const workType: "DAILY_WAGE" | "SALARIED" | null | undefined = input.workType === undefined ? undefined : input.workType === "DAILY_WAGE" || input.workType === "SALARIED" ? input.workType : null;
+  if (workType === null) fail("Choose the kind of work you are looking for: daily-wage or salaried.");
   if (headline.length > 120) fail("Headline must be 120 characters or fewer.");
   assertSingleLine(headline, "Headline");
   for (const skill of skills) assertSingleLine(skill, "Each skill");
@@ -49,6 +53,7 @@ export async function saveCandidateProfile(actor: Actor | null, input: Candidate
     skillsNormalized: normalizeSkills(skills),
     experienceYears,
     isPublic,
+    ...(workType ? { workType } : {}),
   };
   await prisma.candidateProfile.upsert({ where: { userId: actor.id }, create: { userId: actor.id, ...data }, update: data });
 }

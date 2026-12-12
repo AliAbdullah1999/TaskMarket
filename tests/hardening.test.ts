@@ -12,9 +12,7 @@ import {
   isPasswordResetTokenValid,
   requestPasswordReset,
   sendVerificationEmail,
-  verifyEmailWithToken,
 } from "../lib/services/recovery";
-import { addDays } from "../lib/time";
 import { activateMembership, createJob, createUser, prisma, rejectsWith, resetDb, validJobInput } from "./helpers";
 
 beforeEach(async () => {
@@ -26,7 +24,7 @@ after(() => prisma.$disconnect());
 const base = {
   fullName: "Hina Raza",
   email: "hina@example.com",
-  phone: "",
+  phone: "03001234567",
   city: "Karachi",
   password: "correct-horse-7",
   userType: "CANDIDATE",
@@ -82,24 +80,14 @@ describe("text that ends up in emails", () => {
 });
 
 describe("email confirmation", () => {
-  test("looking at a confirmation link does not confirm the address", async () => {
+  test("the confirmation email carries a code and no link, so opening the email confirms nothing", async () => {
     const user = await registerUser(base);
     await sendVerificationEmail(user.id);
-    const token = tokenFromEmail(base.email);
-    // What a mail scanner or link preview does: it only opens the page.
-    assert.equal(await getEmailVerificationLinkState(token), "ready");
-    assert.equal(await getEmailVerificationLinkState(token), "ready");
+    const text = testOutbox.findLast((item) => item.to === base.email)!.text;
+    assert.match(text, /\b\d{6}\b/);
+    assert.ok(!/token=/.test(text));
     assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).emailVerifiedAt, null);
-    assert.equal(await verifyEmailWithToken(token), true);
-    assert.equal(await getEmailVerificationLinkState(token), "done");
     assert.equal(await getEmailVerificationLinkState("not-a-real-token"), "invalid");
-    assert.equal(await getEmailVerificationLinkState(token, addDays(new Date(), 3)), "done");
-  });
-
-  test("an expired link is reported as invalid", async () => {
-    const user = await registerUser(base);
-    await sendVerificationEmail(user.id);
-    assert.equal(await getEmailVerificationLinkState(tokenFromEmail(base.email), addDays(new Date(), 3)), "invalid");
   });
 
   test("unconfirmed accounts are not searchable and cannot be invited", async () => {

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { switchAccount } from "@/app/actions/account";
 import { logout } from "@/app/actions/auth";
 import { Avatar, Icon } from "@/components/ui";
 import { NavBadge } from "@/components/workspace-sidebar";
 import { activeHref, groupNavigation, type NavItem } from "@/lib/navigation";
 
-export type AccountSummary = { fullName: string; email: string; role: string; links: { href: string; label: string }[] };
+export type AccountSummary = { fullName: string; email: string; role: string; links: { href: string; label: string }[]; /** The person's other account on this email: switch to it, or offer to add it. */ other: { exists: boolean; label: string; detail: string } | null };
 
 /** The signed-in user's chip in the header. Opens a small panel with account links and log out. */
 function AccountMenu({ account }: { account: AccountSummary }) {
@@ -61,6 +62,23 @@ function AccountMenu({ account }: { account: AccountSummary }) {
             </Link>
           ))}
         </nav>
+        {account.other ? (
+          <div className="border-t border-line p-1.5">
+            {account.other.exists ? (
+              <form action={switchAccount}>
+                <button type="submit" className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-surface-sunken">
+                  <span className="text-sm font-medium text-slate-800">{account.other.label}</span>
+                  <span className="truncate text-xs text-slate-500">{account.other.detail}</span>
+                </button>
+              </form>
+            ) : (
+              <Link href="/account/add" onClick={() => setOpen(false)} className="flex flex-col rounded-lg px-3 py-2 hover:bg-surface-sunken">
+                <span className="text-sm font-medium text-slate-800">{account.other.label}</span>
+                <span className="text-xs text-slate-500">{account.other.detail}</span>
+              </Link>
+            )}
+          </div>
+        ) : null}
         <form action={logout} className="border-t border-line p-1.5">
           <button type="submit" className="flex min-h-10 w-full items-center rounded-lg px-3 text-left text-sm font-medium text-slate-700 hover:bg-surface-sunken hover:text-slate-950">
             Log out
@@ -77,19 +95,20 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
   const current = activeHref(links, pathname);
   const authenticated = Boolean(account);
   // Signed-in users get the workspace sidebar from lg up; below that the menu button carries navigation.
+  // Guests see their links from md up: on a second row until lg, where they fit beside the logo and the sign-in buttons.
   const menuBreakpoint = authenticated ? "lg:hidden" : "md:hidden";
   const waiting = links.reduce((sum, link) => sum + (link.badge ?? 0), 0);
 
   return (
     <>
       {!authenticated ? (
-        <nav aria-label="Main navigation" className="hidden items-center justify-center gap-1 text-sm font-medium text-slate-600 md:flex">
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 text-sm font-medium text-slate-600 md:order-last md:col-span-full md:-mx-3 md:flex lg:order-none lg:col-auto lg:mx-0 lg:justify-center">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               aria-current={current === link.href ? "page" : undefined}
-              className="whitespace-nowrap rounded-lg px-3.5 py-2 hover:bg-slate-100 hover:text-slate-950 aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-ink"
+              className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100 xl:px-3.5 hover:text-slate-950 aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-ink"
             >
               {link.label}
             </Link>
@@ -106,8 +125,9 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
               <Link href="/login" className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">
                 Log in
               </Link>
-              <Link href="/signup" className="rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-strong">
+              <Link href="/signup" className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold bg-linear-to-b from-brand to-brand-strong text-white shadow-sm shadow-brand/30 hover:from-brand-strong hover:to-brand-strong">
                 Join now
+                <Icon name="arrow-right" className="h-4 w-4" />
               </Link>
             </>
           )}
@@ -157,8 +177,25 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
                 ))}
               </div>
             ))}
+            {account ? <div className="mt-2 md:hidden">{account.other ? (
+          <div className="border-t border-line p-1.5">
+            {account.other.exists ? (
+              <form action={switchAccount}>
+                <button type="submit" className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-surface-sunken">
+                  <span className="text-sm font-medium text-slate-800">{account.other.label}</span>
+                  <span className="truncate text-xs text-slate-500">{account.other.detail}</span>
+                </button>
+              </form>
+            ) : (
+              <Link href="/account/add" onClick={() => setOpen(false)} className="flex flex-col rounded-lg px-3 py-2 hover:bg-surface-sunken">
+                <span className="text-sm font-medium text-slate-800">{account.other.label}</span>
+                <span className="text-xs text-slate-500">{account.other.detail}</span>
+              </Link>
+            )}
+          </div>
+        ) : null}</div> : null}
             {authenticated ? (
-              <form action={logout} className="mt-2 border-t border-line pt-2 md:hidden">
+              <form action={logout} className="border-t border-line pt-2 md:hidden">
                 <button type="submit" className="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-600 hover:bg-slate-100">
                   Log out
                 </button>

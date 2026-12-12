@@ -2,7 +2,7 @@ import Link from "next/link";
 import { initials, toneClasses } from "@/lib/format";
 
 export const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-brand focus:ring-4 focus:ring-brand/15";
+  "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-brand focus:ring-4 focus:ring-brand/15";
 
 export const labelClass = "mb-1.5 block text-sm font-medium text-slate-800";
 
@@ -10,9 +10,9 @@ export const labelClass = "mb-1.5 block text-sm font-medium text-slate-800";
  * The one definition of how buttons look. Use it for links that act as buttons;
  * form buttons use SubmitButton, which shares these shapes.
  */
-const buttonBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold";
+const buttonBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold";
 export const buttonClass = {
-  primary: `${buttonBase} bg-brand text-white shadow-sm hover:bg-brand-strong active:translate-y-px`,
+  primary: `${buttonBase} bg-linear-to-b from-brand to-brand-strong text-white shadow-sm shadow-brand/30 hover:from-brand-strong hover:to-brand-strong active:translate-y-px`,
   secondary: `${buttonBase} border border-slate-300 bg-white text-slate-800 shadow-card hover:border-slate-400 hover:bg-slate-50 active:translate-y-px`,
   dark: `${buttonBase} bg-slate-900 text-white shadow-sm hover:bg-slate-700 active:translate-y-px`,
 };
@@ -25,6 +25,13 @@ const iconPaths = {
   briefcase: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   wallet: <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M16 14.5h2" /></>,
+  user: <><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-1a7 7 0 0 1 14 0v1" /></>,
+  phone: <path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z" />,
+  lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
+  eye: <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  "eye-off": <><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.1 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4.3-1" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>,
+  building: <><rect x="4" y="3" width="16" height="18" rx="1.5" /><path d="M9 21v-4h6v4M8 7h2M14 7h2M8 11h2M14 11h2" /></>,
+  trend: <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>,
   file: <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /></>,
   message: <path d="M4 5h16v11H9l-5 4z" />,
@@ -153,10 +160,20 @@ export function Notice({ tone = "info", title, children, className = "" }: { ton
 
 export function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-white shadow-card p-5 shadow-card">
+    <div className="h-full rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
       <p className="text-sm font-medium text-slate-500">{label}</p>
       <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-950 tabular-nums">{value}</p>
       {hint ? <p className="mt-1.5 text-xs leading-5 text-slate-500">{hint}</p> : null}
     </div>
+  );
+}
+
+/** Wraps one input or select and draws an icon inside its left edge. The control needs the `pl-11` class. */
+export function WithIcon({ icon, children }: { icon: keyof typeof iconPaths; children: React.ReactNode }) {
+  return (
+    <span className="relative block">
+      <Icon name={icon} className="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
+      {children}
+    </span>
   );
 }

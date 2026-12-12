@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { type ActionState, fail, runAction, text } from "@/lib/action-state";
 import { getCurrentUser } from "@/lib/auth";
 import { reviewMembershipRequest, setAccountStatus } from "@/lib/services/memberships";
-import { removeJobAsAdmin, resolveMessageReport } from "@/lib/services/moderation";
+import { reviewUnlockRequest } from "@/lib/services/unlocks";
 import { adminNeedsTwoFactorSetup } from "@/lib/two-factor-policy";
 
 /** The signed-in user for an admin action. The services still check the ADMIN role themselves. */
@@ -26,18 +26,6 @@ export async function setUserStatus(_prev: ActionState, formData: FormData): Pro
   });
 }
 
-export async function removeJob(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  return runAction(async () => {
-    const jobId = text(formData, "jobId");
-    await removeJobAsAdmin(await adminActor(), { jobId, reason: text(formData, "reason") });
-    revalidatePath("/admin");
-    revalidatePath("/admin/jobs");
-    revalidatePath("/jobs");
-    revalidatePath(`/jobs/${jobId}`);
-    return "Listing removed. The employer has been notified.";
-  });
-}
-
 export async function reviewSubscription(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction(async () => {
     const decision = text(formData, "decision");
@@ -51,20 +39,24 @@ export async function reviewSubscription(_prev: ActionState, formData: FormData)
     revalidatePath("/admin/memberships");
     revalidatePath("/pricing");
     revalidatePath("/dashboard");
-    return decision === "approve" ? "Membership activated for 30 days." : "Membership request rejected.";
+    return decision === "approve" ? "Plan activated for one year." : "Membership request rejected.";
   });
 }
 
-export async function reviewMessageReport(_prev: ActionState, formData: FormData): Promise<ActionState> {
+/** Approve or reject a contact unlock paid for by bank transfer. */
+export async function reviewUnlock(_prev: ActionState, formData: FormData): Promise<ActionState> {
   return runAction(async () => {
-    const { decision, applicationId } = await resolveMessageReport(await adminActor(), {
-      reportId: text(formData, "reportId"),
-      decision: text(formData, "decision"),
+    const decision = text(formData, "decision");
+    await reviewUnlockRequest(await adminActor(), {
+      unlockId: text(formData, "unlockId"),
+      decision,
+      paymentReference: text(formData, "paymentReference"),
       note: text(formData, "note"),
     });
     revalidatePath("/admin");
-    revalidatePath("/admin/reports");
-    revalidatePath(`/applications/${applicationId}`);
-    return decision === "remove" ? "Message removed. Neither participant can see it any more." : "Report dismissed. The message was left in place.";
+    revalidatePath("/admin/unlocks");
+    revalidatePath("/contacts");
+    revalidatePath("/candidates");
+    return decision === "approve" ? "Contact details unlocked for the employer." : "Unlock request rejected.";
   });
 }

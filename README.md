@@ -1,15 +1,15 @@
 # Connect HR
 
-Connect HR is a Pakistan-focused jobs and hiring marketplace. Candidates build career profiles, search and apply for jobs, and track their applications. Employers publish jobs, review applicants, and (on Employer Growth) search candidates who have chosen to share their profiles and invite them to apply. Administrators approve memberships, manage accounts and moderate job listings. The app sends transactional email for email confirmation, password reset and activity notifications.
+Connect HR is a Pakistan-focused hiring tool for employers. It is not a public job board: workers register a technical profile (skills, experience, city) and do nothing else; employers with a plan search those profiles and pay a service fee to unlock the contact details of the worker they choose. Workers register as daily-wage or salaried. Employer plans are yearly: Basic PKR 5,000 (daily-wage workers only), Pro PKR 15,000 (both categories; stored as `EMPLOYER_GROWTH`), Business PKR 35,000 (both, with a lower salaried fee). The service fee is PKR 100 per daily-wage worker and PKR 15,000 per salaried hiring (PKR 10,000 on Business); a salaried hiring includes two free replacements, each with a stated reason. Prices and plan access live in `lib/constants.ts` (`PLAN_PRICES`, `EMPLOYER_PLAN_ACCESS`). Wages and terms are agreed outside the platform. The job-board features built earlier (job posts, applications, alerts, messages, interviews) have no pages any more; their services, tables and tests remain in the code, unused.
 
 ## Product overview
 
 | Role | What they can do |
 | --- | --- |
-| Guest | Browse and search open jobs, view plans, register, reset a forgotten password by email. |
-| Candidate | Maintain a profile (headline, summary, skills, experience, visibility), apply with an optional cover letter, track application status, receive invitations from employers. Must confirm their email before applying. |
-| Employer | Maintain a company profile, create, edit and close jobs, review applicants and set their status, search public candidates and invite them to apply (Growth only). Must confirm their email before publishing. |
-| Administrator | View platform statistics, approve or reject membership requests, view membership history, suspend or reactivate accounts, remove job listings with a reason. Actions are audit-logged. |
+| Guest | Read how the service works, view pricing, register, reset a forgotten password by email. |
+| Worker (`CANDIDATE`) | Register with a mobile number, confirm their email with a 6-digit code, maintain a profile and optional CV, hide or show the profile. Free. Receives no notifications; cannot search or contact employers. |
+| Employer | Buy the Employer Growth plan, search worker profiles (no names or contact details), unlock a worker's name, phone, email and CV by paying the service fee (card, or transfer confirmed by an administrator), see unlocked contacts and billing. |
+| Administrator | View platform statistics, approve or reject plan requests and contact unlocks paid by transfer, suspend or reactivate accounts. Actions are audit-logged. |
 
 ### Plans
 
@@ -112,14 +112,14 @@ Demo accounts from the seed (password `password123`):
 ## Testing
 
 ```bash
-npm test            # integration tests (265) against an isolated *_test database
+npm test            # integration tests (305) against an isolated *_test database
 npm run typecheck
 npm run lint
 ```
 
 `npm test` creates `connecthr_test` (or uses `TEST_DATABASE_URL`), applies the migrations to it, and runs `tests/*.test.ts`. It refuses to run against a database whose name does not contain `test`.
 
-End-to-end check (275 HTTP-level checks, including real server-action calls). Setting `NEXT_DIST_DIR` builds into a separate folder so a running dev server is not disturbed; set it for all four commands:
+End-to-end check (126 HTTP-level checks, including real server-action calls). Setting `NEXT_DIST_DIR` builds into a separate folder so a running dev server is not disturbed; set it for all four commands:
 
 ```bash
 export NEXT_DIST_DIR=.next-verify

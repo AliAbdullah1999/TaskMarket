@@ -5,15 +5,17 @@ import { Badge, Card, PageHeader, StatTile, buttonClass } from "@/components/ui"
 import { requireUser } from "@/lib/auth";
 import { formatDate, formatPKR, membershipStatusMeta, planLabels } from "@/lib/format";
 import { getBillingOverview } from "@/lib/services/billing";
+import { hireTypeLabels, listUnlocks } from "@/lib/services/unlocks";
 
 export const metadata: Metadata = { title: "Billing" };
 
 const paymentStatusLabels: Record<string, string> = { PENDING: "Not completed", FAILED: "Not completed" };
 
 export default async function BillingPage() {
-  const user = await requireUser(["CANDIDATE", "EMPLOYER"]);
+  const user = await requireUser(["EMPLOYER"]);
   const now = new Date();
-  const billing = await getBillingOverview(user, now);
+  const [billing, unlocks] = await Promise.all([getBillingOverview(user, now), listUnlocks(user)]);
+  const paidUnlocks = unlocks.filter((unlock) => unlock.status === "UNLOCKED");
   if (!billing) notFound();
   const { plan, membership, entries, unfinished, totalPaid } = billing;
   const current = membership.active;
@@ -23,7 +25,7 @@ export default async function BillingPage() {
       <PageHeader
         eyebrow="Billing"
         title="Billing and receipts"
-        description="What you have paid for, when each membership period runs, and a receipt for every payment."
+        description="Your plan periods, the service fees you paid to unlock contacts, and a receipt for every plan payment."
         action={<Link href="/pricing" className={buttonClass.primary}>{current ? "Manage membership" : `View ${plan.name}`}</Link>}
       />
       <div className="grid gap-4 sm:grid-cols-3">
@@ -102,6 +104,32 @@ export default async function BillingPage() {
         )}
       </section>
 
+      <section className="mt-6 overflow-hidden rounded-xl border border-line bg-white shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
+          <div>
+            <h2 className="text-lg font-bold text-slate-950">Service fees for unlocked contacts</h2>
+            <p className="mt-1 text-sm text-slate-500">One fee per worker whose contact details you unlocked.</p>
+          </div>
+          <Link href="/contacts" className="text-sm font-semibold text-brand hover:underline">Unlocked contacts →</Link>
+        </div>
+        {paidUnlocks.length === 0 ? (
+          <p className="px-5 py-8 text-sm text-slate-600 sm:px-6">You have not unlocked any contacts yet.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 text-sm">
+            {paidUnlocks.map((unlock) => (
+              <li key={unlock.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-6">
+                <span>
+                  <span className="font-semibold text-slate-900">{unlock.contact?.fullName ?? "Worker"}</span>
+                  <span className="text-slate-500"> · {hireTypeLabels[unlock.hireType].name} · {formatDate(unlock.unlockedAt ?? unlock.createdAt)}</span>
+                  {unlock.paymentReference ? <span className="block break-all text-xs text-slate-500">Ref: {unlock.paymentReference}</span> : null}
+                </span>
+                <span className="font-semibold tabular-nums text-slate-900">{formatPKR(unlock.amount)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {unfinished.length ? (
         <Card className="mt-6">
           <h2 className="text-lg font-bold text-slate-950">Card payments that were not completed</h2>
@@ -109,7 +137,7 @@ export default async function BillingPage() {
           <ul className="mt-3 divide-y divide-slate-100 text-sm">
             {unfinished.map((payment) => (
               <li key={payment.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
-                <span>{formatDate(payment.createdAt, true)} · {planLabels[payment.plan]} · {formatPKR(payment.amount)}</span>
+                <span>{formatDate(payment.createdAt, true)} · {payment.plan ? planLabels[payment.plan] : "Contact unlock"} · {formatPKR(payment.amount)}</span>
                 <Badge tone="slate">{paymentStatusLabels[payment.status] ?? payment.status}</Badge>
               </li>
             ))}

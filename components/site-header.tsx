@@ -1,18 +1,27 @@
 import Link from "next/link";
-import { APP_NAME, CITIES, SUPPORT_EMAIL } from "@/lib/constants";
+import { APP_NAME } from "@/lib/constants";
 import { SiteNavigation, type AccountSummary } from "@/components/site-navigation";
 import { Icon } from "@/components/ui";
 import type { CurrentUser } from "@/lib/auth";
 import { navigationFor, withBadges, type NavBadges } from "@/lib/navigation";
+import { getLinkedAccount, isLinkRole, otherLinkRole } from "@/lib/services/linked-accounts";
 
-const roleLabels: Record<string, string> = { CANDIDATE: "Candidate", EMPLOYER: "Employer", ADMIN: "Administrator" };
+const roleLabels: Record<string, string> = { CANDIDATE: "Worker", EMPLOYER: "Employer", ADMIN: "Administrator" };
 /** Pages offered in the header's account menu, when the role has them. */
 const ACCOUNT_LINKS = ["/profile", "/pricing", "/billing", "/account"];
 
 export async function SiteHeader({ user, badges = {} }: { user: CurrentUser | null; badges?: NavBadges }) {
   const links = withBadges(navigationFor(user?.userType ?? null), badges);
+  // A person may hold a worker account and an employer account on one email.
+  const linked = user && isLinkRole(user.userType) ? await getLinkedAccount(user).catch(() => null) : null;
+  const otherRole = user && isLinkRole(user.userType) ? otherLinkRole(user.userType) : null;
   const account: AccountSummary | null = user
     ? {
+        other: !otherRole
+          ? null
+          : linked
+            ? { exists: true, label: `Switch to ${otherRole === "EMPLOYER" ? "employer" : "worker"} account`, detail: linked.employerProfile?.companyName ?? linked.fullName }
+            : { exists: false, label: `Add ${otherRole === "EMPLOYER" ? "an employer" : "a worker"} account`, detail: "Same email and password" },
         fullName: user.fullName,
         email: user.email,
         role: roleLabels[user.userType] ?? "Account",
@@ -24,8 +33,7 @@ export async function SiteHeader({ user, badges = {} }: { user: CurrentUser | nu
     <header className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur print:hidden">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3.5 sm:px-6 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4">
         <Link href={user ? "/dashboard" : "/"} className="group flex items-center gap-3" aria-label={user ? `${APP_NAME} workspace` : `${APP_NAME} home`}>
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-base font-bold text-white">C</span>
-          <span className="text-[15px] font-semibold tracking-tight text-slate-950 group-hover:text-brand">{APP_NAME}</span>
+          <span className="text-lg font-bold tracking-tight text-slate-950 group-hover:text-brand">{APP_NAME}</span>
         </Link>
         <SiteNavigation
           links={links}
@@ -38,33 +46,33 @@ export async function SiteHeader({ user, badges = {} }: { user: CurrentUser | nu
 
 const footerColumns = [
   {
-    title: "For candidates",
-    links: [
-      { href: "/jobs", label: "Browse all jobs" },
-      { href: "/signup?role=CANDIDATE", label: "Create a career profile" },
-      { href: "/pricing", label: "Candidate Pro" },
-      { href: "/login", label: "Candidate log in" },
-    ],
-  },
-  {
     title: "For employers",
     links: [
-      { href: "/signup?role=EMPLOYER", label: "Post a job" },
-      { href: "/pricing", label: "Employer Growth" },
+      { href: "/employers", label: "Why hire here" },
+      { href: "/how-it-works#employers", label: "How hiring works" },
+      { href: "/pricing", label: "Pricing and service fees" },
       { href: "/signup?role=EMPLOYER", label: "Create an employer account" },
       { href: "/login", label: "Employer log in" },
     ],
   },
   {
-    title: "Jobs by city",
-    links: CITIES.filter((city) => city !== "Remote").slice(0, 5).map((city) => ({ href: `/jobs?city=${encodeURIComponent(city)}`, label: `Jobs in ${city}` })).concat({ href: "/jobs?city=Remote", label: "Remote jobs" }),
+    title: "For workers",
+    links: [
+      { href: "/workers", label: "Why register" },
+      { href: "/how-it-works#workers", label: "How workers are contacted" },
+      { href: "/signup?role=CANDIDATE", label: "Create a worker profile" },
+      { href: "/login", label: "Worker log in" },
+    ],
   },
   {
-    title: "Popular fields",
-    links: ["Information Technology", "Finance", "Sales", "Marketing", "Engineering", "Customer Service"].map((category) => ({
-      href: `/jobs?category=${encodeURIComponent(category)}`,
-      label: category,
-    })),
+    title: "Company",
+    links: [
+      { href: "/about", label: "About us" },
+      { href: "/faq", label: "FAQ" },
+      { href: "/contact", label: "Contact" },
+      { href: "/terms", label: "Terms of Service" },
+      { href: "/privacy", label: "Privacy Policy" },
+    ],
   },
 ];
 
@@ -74,26 +82,26 @@ export function SiteFooter() {
       <div className="mx-auto max-w-7xl px-5 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-6 border-b border-white/10 py-10 md:flex-row md:items-center">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">Ready for your next step?</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">Join free as a candidate to apply for jobs, or as an employer to start hiring across Pakistan.</p>
+            <h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">Ready to find the right person?</h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">Employers search skilled workers and unlock contact details only for the person they choose. Workers join free.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/signup?role=CANDIDATE" className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 text-sm font-semibold text-slate-950 hover:bg-slate-100">Find a job</Link>
+            <Link href="/signup?role=CANDIDATE" className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 text-sm font-semibold text-slate-950 hover:bg-slate-100">Join as a worker</Link>
             <Link href="/signup?role=EMPLOYER" className="inline-flex min-h-11 items-center rounded-lg border border-white/30 px-5 text-sm font-semibold text-white hover:bg-white/10">Start hiring</Link>
           </div>
         </div>
 
-        <div className="grid gap-10 py-12 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
+        <div className="grid gap-10 py-12 lg:grid-cols-[1.3fr_repeat(3,1fr)]">
           <div>
             <Link href="/" className="inline-flex items-center gap-2.5 text-lg font-bold tracking-tight text-white">
               <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-base font-black text-white">C</span>
               {APP_NAME}
             </Link>
-            <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">Connecting job seekers with employers across Pakistan, from first application to final hire.</p>
+            <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400">Helping employers across Pakistan find the right person for the job, by skill.</p>
             <ul className="mt-5 space-y-2 text-sm text-slate-400">
-              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-emerald-400" /> Free to join for candidates and employers</li>
-              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-emerald-400" /> You control who sees your profile</li>
-              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-emerald-400" /> Contact details are never made public</li>
+              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-emerald-400" /> Free for workers, always</li>
+              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-emerald-400" /> Only employers can search worker profiles</li>
+              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-emerald-400" /> Contact details stay hidden until an employer unlocks them</li>
             </ul>
           </div>
           {footerColumns.map((column) => (
@@ -116,7 +124,7 @@ export function SiteFooter() {
             <Link href="/terms" className="hover:text-white">Terms of Service</Link>
             <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
             <Link href="/privacy#cookies" className="hover:text-white">Cookies</Link>
-            {SUPPORT_EMAIL ? <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-white">Contact</a> : null}
+            <Link href="/contact" className="hover:text-white">Contact</Link>
           </nav>
         </div>
       </div>

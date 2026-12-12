@@ -3,7 +3,7 @@ import { PLANS } from "../constants";
 import { prisma } from "../db";
 import { getMembershipOverview } from "../entitlements";
 import type { Actor } from "./jobs";
-import { planForRole } from "./memberships";
+import { plansForRole } from "./memberships";
 
 /**
  * Billing: what a member has paid for, and a receipt for each paid membership period.
@@ -63,14 +63,14 @@ export type BillingEntry = ReturnType<typeof entry>;
 
 /** The member's own billing page: current membership, every membership record, and unfinished card payments. */
 export async function getBillingOverview(actor: Actor | null, now = new Date()) {
-  const plan = actor ? planForRole(actor.userType) : null;
-  if (!actor || !plan) return null;
+  const plans = actor ? plansForRole(actor.userType) : [];
+  if (!actor || !plans.length) return null;
   const [membership, rows, unfinished] = await Promise.all([
-    getMembershipOverview(prisma, actor.id, plan, now),
+    getMembershipOverview(prisma, actor.id, plans, now),
     prisma.subscription.findMany({ where: { userId: actor.id }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: 100, select: BILLING_SELECT }),
     // Checkouts that never became a membership. Shown so a member can see that nothing was charged.
     prisma.payment.findMany({
-      where: { userId: actor.id, status: { not: "PAID" } },
+      where: { userId: actor.id, status: { not: "PAID" }, plan: { not: null } },
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       take: 10,
       select: { id: true, plan: true, amount: true, status: true, createdAt: true },
@@ -78,7 +78,8 @@ export async function getBillingOverview(actor: Actor | null, now = new Date()) 
   ]);
   const entries = rows.map(entry);
   const totalPaid = entries.reduce((sum, item) => sum + (item.paidAt && item.amount ? item.amount : 0), 0);
-  return { plan: PLANS[plan], membership, entries, unfinished, totalPaid };
+  // The plan the member holds now, or the entry plan when they hold none.
+  return { plan: PLANS[membership.active?.plan ?? plans[0]], membership, entries, unfinished, totalPaid };
 }
 
 /**

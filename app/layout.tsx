@@ -15,8 +15,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: `${APP_NAME} — Jobs and careers in Pakistan`, template: `%s · ${APP_NAME}` },
-  description: "Discover jobs, build your career profile, and help your business find great candidates across Pakistan.",
+  title: { default: `${APP_NAME} — Find skilled workers across Pakistan`, template: `%s · ${APP_NAME}` },
+  description: "Search workers by skill, from daily-wage tasks to salaried roles, choose the person who fits and hire them directly.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

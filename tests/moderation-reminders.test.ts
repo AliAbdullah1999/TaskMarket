@@ -6,7 +6,7 @@ import { withBadges } from "../lib/navigation";
 import { submitApplication, withdrawApplication } from "../lib/services/applications";
 import { acceptInterviewSlot, cancelInterview, listInterviews, proposeInterview, sendInterviewReminders } from "../lib/services/interviews";
 import { runDailyMaintenance } from "../lib/services/maintenance";
-import { getThread, markThreadRead, reportMessage, sendMessage } from "../lib/services/messages";
+import { getThread, reportMessage, sendMessage } from "../lib/services/messages";
 import { countOpenMessageReports, listOpenMessageReports, resolveMessageReport } from "../lib/services/moderation";
 import { toPktDateTimeInput } from "../lib/time";
 import { createJob, createUser, prisma, rejectsWith, resetDb } from "./helpers";
@@ -120,20 +120,16 @@ describe("reviewing message reports", () => {
 });
 
 describe("navigation badges", () => {
-  test("show unread messages to the recipient and open reports to administrators", async () => {
+  test("show administrators the contact unlocks waiting for review, and nothing to members", async () => {
     const { employer, candidate, admin, application } = await setup();
+    await sendMessage(employer, { applicationId: application.id, body: "One" });
+    // In-app messages are retired: nobody gets a badge for them.
     assert.deepEqual(await getNavBadges(candidate), {});
-    assert.deepEqual(await getNavBadges(null), {});
-    const { id } = await sendMessage(employer, { applicationId: application.id, body: "One" });
-    await sendMessage(employer, { applicationId: application.id, body: "Two" });
-    assert.deepEqual(await getNavBadges(candidate), { "/applications": 2 });
     assert.deepEqual(await getNavBadges(employer), {});
-    await markThreadRead(candidate, application.id);
-    assert.deepEqual(await getNavBadges(candidate), {});
-
+    assert.deepEqual(await getNavBadges(null), {});
     assert.deepEqual(await getNavBadges(admin), {});
-    await reportMessage(candidate, { messageId: id, reason: "Rude message" });
-    assert.deepEqual(await getNavBadges(admin), { "/admin/reports": 1 });
+    await prisma.contactUnlock.create({ data: { employerId: employer.id, candidateId: candidate.id, hireType: "DAILY_WAGE", amount: 100, viaTransfer: true } });
+    assert.deepEqual(await getNavBadges(admin), { "/admin/unlocks": 1 });
   });
 
   test("badges attach to the matching navigation item only", () => {
@@ -176,9 +172,10 @@ describe("interview reminders", () => {
     await confirmed(60, now);
     assert.equal(await sendInterviewReminders(now), 0);
     assert.equal(testOutbox.length, 0);
+    // The daily run no longer sends interview reminders: workers are contacted outside the platform.
     const later = await runDailyMaintenance(hoursFrom(now, 30));
-    assert.equal(later.interviewReminders, 1);
-    assert.equal((await runDailyMaintenance(hoursFrom(now, 31))).interviewReminders, 0);
+    assert.ok(!("interviewReminders" in later));
+    assert.equal(testOutbox.length, 0);
   });
 
   test("no reminder for cancelled or unconfirmed interviews, withdrawn applications or suspended accounts", async () => {

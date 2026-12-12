@@ -73,7 +73,9 @@ export const membershipStatusMeta: Record<string, { label: string; tone: Tone }>
 
 export const planLabels: Record<string, string> = {
   CANDIDATE_PRO: "Candidate Pro",
-  EMPLOYER_GROWTH: "Employer Growth",
+  EMPLOYER_BASIC: "Employer Basic",
+  EMPLOYER_GROWTH: "Employer Pro",
+  EMPLOYER_BUSINESS: "Employer Business",
 };
 
 export const employmentLabels: Record<string, string> = {

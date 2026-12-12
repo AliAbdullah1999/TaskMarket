@@ -8,7 +8,7 @@ import { clientIp } from "@/lib/request";
 import { safeNext } from "@/lib/safe-redirect";
 import { authenticate, registerUser } from "@/lib/services/accounts";
 import { verifyTwoFactorSignIn } from "@/lib/services/two-factor";
-import { requestPasswordReset, resendVerification, resetPasswordWithToken, sendVerificationEmail, verifyEmailWithToken } from "@/lib/services/recovery";
+import { requestPasswordReset, resendVerification, resetPasswordWithToken, sendVerificationEmail, verifyEmailWithCode } from "@/lib/services/recovery";
 
 export async function signup(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await runAction(async () => {
@@ -16,6 +16,7 @@ export async function signup(_prev: ActionState, formData: FormData): Promise<Ac
       fullName: text(formData, "fullName"),
       email: text(formData, "email"),
       phone: text(formData, "phone"),
+      workType: text(formData, "workType"),
       city: text(formData, "city"),
       password: text(formData, "password"),
       userType: text(formData, "userType"),
@@ -24,10 +25,11 @@ export async function signup(_prev: ActionState, formData: FormData): Promise<Ac
       ip: await clientIp(),
     });
     await createSession(user.id, user.sessionVersion);
+    // Does nothing when the address was already confirmed on a linked account.
     await sendVerificationEmail(user.id);
   });
   if (result?.error) return result;
-  redirect("/profile?welcome=1");
+  redirect("/verify-email");
 }
 
 export async function login(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -78,21 +80,20 @@ export async function resetPassword(_prev: ActionState, formData: FormData): Pro
   redirect("/login?reset=1");
 }
 
-/** Called by the button on the confirmation page; the emailed link alone never confirms an address. */
-export async function confirmEmail(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const token = text(formData, "token");
+/** Confirms the signed-in account's email address with the 6-digit code we emailed. */
+export async function confirmEmailCode(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const result = await runAction(async () => {
-    if (!(await verifyEmailWithToken(token))) fail("This confirmation link is invalid or has expired. Log in and use \"Resend email\" to get a new one.");
+    await verifyEmailWithCode(await getCurrentUser(), text(formData, "code"));
     revalidatePath("/", "layout");
   });
   if (result?.error) return result;
-  redirect(`/verify-email?token=${encodeURIComponent(token)}`);
+  redirect("/verify-email");
 }
 
 export async function resendVerificationEmail(): Promise<ActionState> {
   return runAction(async () => {
     await resendVerification(await getCurrentUser());
-    return "Confirmation email sent. Check your inbox and spam folder.";
+    return "New code sent. Check your inbox and spam folder.";
   });
 }
 

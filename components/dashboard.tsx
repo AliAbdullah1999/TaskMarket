@@ -153,7 +153,7 @@ export function ProgressChecklist({ steps, done }: { steps: { label: string; don
   return (
     <div>
       <div className="flex items-center gap-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken" role="img" aria-label={`${done} of ${steps.length} profile steps complete`}>
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken" role="img" aria-label={`${done} of ${steps.length} steps complete`}>
           <div className="h-full rounded-full bg-emerald-600" style={{ width: `${(done / steps.length) * 100}%` }} />
         </div>
         <span className="text-sm font-semibold tabular-nums text-slate-900">{done}/{steps.length}</span>

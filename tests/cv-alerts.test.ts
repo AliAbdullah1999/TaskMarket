@@ -249,9 +249,9 @@ describe("job alerts", () => {
     await prisma.job.updateMany({ data: { createdAt: hours(t0, 1) } });
     await prisma.user.update({ where: { id: suspendedEmployer.id }, data: { status: "SUSPENDED" } });
     const result = await runDailyMaintenance(hours(t0, 2));
-    assert.equal(result.jobAlertEmails, 1);
-    assert.deepEqual(testOutbox.map((message) => message.to), [active.email]);
-    assert.ok(testOutbox[0].text.includes(visible.id) && !testOutbox[0].text.includes(hidden.id));
+    // Workers get no notification emails any more: the daily run sends no job alerts at all.
+    assert.ok(!("jobAlertEmails" in result) && visible.id && hidden.id && active.id);
+    assert.equal(testOutbox.length, 0);
   });
 
   test("the stop link removes only that member's alerts and cannot be forged", async () => {

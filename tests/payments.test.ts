@@ -49,7 +49,7 @@ describe("starting an online payment", () => {
     assert.match(fake.created[0].redirectUrl, new RegExp(`/pricing/return\\?payment=${checkout.paymentId}$`));
     const payment = await prisma.payment.findUniqueOrThrow({ where: { id: checkout.paymentId } });
     assert.equal(payment.status, "PENDING");
-    assert.equal(payment.amount, 9999);
+    assert.equal(payment.amount, 15000);
     assert.equal(await prisma.subscription.count(), 0);
     assert.equal(await hasActivePlan(prisma, employer.id, "EMPLOYER_GROWTH", now), false);
   });
@@ -115,7 +115,7 @@ describe("confirming a payment", () => {
     const subscription = await prisma.subscription.findFirstOrThrow({ where: { userId: member.id } });
     assert.equal(subscription.status, "ACTIVE");
     assert.equal(subscription.currentPeriodStart?.getTime(), now.getTime());
-    assert.equal(subscription.currentPeriodEnd?.getTime(), addDays(now, 30).getTime());
+    assert.equal(subscription.currentPeriodEnd?.getTime(), addDays(now, 365).getTime());
     assert.equal(subscription.paymentReference, `Safepay ${reference}`);
     assert.equal(await hasActivePlan(prisma, member.id, "CANDIDATE_PRO", addDays(now, 1)), true);
     const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
@@ -167,7 +167,7 @@ describe("confirming a payment", () => {
     await confirmPayment(started.paymentId, now, fake.gateway);
     const renewal = await prisma.subscription.findFirstOrThrow({ where: { userId: member.id }, orderBy: { currentPeriodEnd: "desc" } });
     assert.equal(renewal.currentPeriodStart?.getTime(), currentEnd.getTime());
-    assert.equal(renewal.currentPeriodEnd?.getTime(), addDays(currentEnd, 30).getTime());
+    assert.equal(renewal.currentPeriodEnd?.getTime(), addDays(currentEnd, 365).getTime());
   });
 
   test("the provider being unreachable leaves the payment pending, not failed", async () => {

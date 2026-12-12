@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { AuthTokenPurpose } from "@prisma/client";
 import { APP_NAME } from "../constants";
 import { prisma } from "../db";
@@ -8,9 +8,16 @@ import { hashPassword } from "../password";
 import { RATE_LIMITS, consumeRateLimit, enforceRateLimit, rateLimitKey, resetRateLimit } from "../rate-limit";
 import { validatePassword } from "./accounts";
 import type { Actor } from "./jobs";
+import { accountIdsSharingPassword } from "./linked-accounts";
 
 const RESET_TTL_MS = 60 * 60 * 1000;
-const VERIFY_TTL_MS = 48 * 60 * 60 * 1000;
+/** A six-digit code is short, so it lives briefly and wrong guesses are limited. */
+export const VERIFY_CODE_MINUTES = 30;
+
+/** Bound to the account, so the same six digits issued to two people are different records. */
+function hashCode(userId: string, code: string) {
+  return hashToken(`email-code:${userId}:${code}`);
+}
 
 /** Only this hash is stored, so a database leak does not yield usable links. */
 export function hashToken(token: string) {
@@ -31,7 +38,7 @@ async function findUsableToken(token: string, purpose: AuthTokenPurpose, now: Da
   if (!token || token.length > 200) return null;
   const record = await prisma.authToken.findUnique({
     where: { tokenHash: hashToken(token) },
-    include: { user: { select: { id: true, email: true, status: true, emailVerifiedAt: true } } },
+    include: { user: { select: { id: true, email: true, userType: true, status: true, emailVerifiedAt: true } } },
   });
   if (!record || record.purpose !== purpose) return null;
   return { record, usable: !record.usedAt && record.expiresAt > now };
@@ -41,11 +48,15 @@ async function findUsableToken(token: string, purpose: AuthTokenPurpose, now: Da
 export async function sendVerificationEmail(userId: string, now = new Date()) {
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, fullName: true, emailVerifiedAt: true } });
   if (!user || user.emailVerifiedAt) return false;
-  const token = await issueToken(userId, "EMAIL_VERIFICATION", VERIFY_TTL_MS, now);
+  const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+  await prisma.$transaction([
+    prisma.authToken.deleteMany({ where: { userId, purpose: "EMAIL_VERIFICATION", usedAt: null } }),
+    prisma.authToken.create({ data: { userId, purpose: "EMAIL_VERIFICATION", tokenHash: hashCode(userId, code), expiresAt: new Date(now.getTime() + VERIFY_CODE_MINUTES * 60 * 1000) } }),
+  ]);
   return sendEmail({
     to: user.email,
-    subject: `Confirm your email for ${APP_NAME}`,
-    text: `Hi ${user.fullName},\n\nConfirm your email address to start applying for jobs or publishing listings on ${APP_NAME}:\n\n${appUrl(`/verify-email?token=${token}`)}\n\nThis link works for 48 hours. If you did not create this account, you can ignore this email.`,
+    subject: `${code} is your ${APP_NAME} confirmation code`,
+    text: `Hi ${user.fullName},\n\nYour confirmation code for ${APP_NAME} is:\n\n${code}\n\nEnter it on the confirmation page (${appUrl("/verify-email")}) within ${VERIFY_CODE_MINUTES} minutes. If you did not create this account, you can ignore this email.`,
   });
 }
 
@@ -78,6 +89,8 @@ export async function verifyEmailWithToken(token: string, now = new Date()) {
   await prisma.$transaction([
     prisma.authToken.update({ where: { id: found.record.id }, data: { usedAt: now } }),
     prisma.user.update({ where: { id: found.record.userId }, data: { emailVerifiedAt: found.record.user.emailVerifiedAt ?? now } }),
+    // The same inbox serves a linked candidate or employer account, so it is confirmed too.
+    prisma.user.updateMany({ where: { id: { in: await accountIdsSharingPassword(found.record.user) }, emailVerifiedAt: null }, data: { emailVerifiedAt: now } }),
   ]);
   return true;
 }
@@ -94,8 +107,13 @@ export async function requestPasswordReset(emailInput: string, context: { ip?: s
   const perEmail = await consumeRateLimit(rateLimitKey("reset:email", email), RATE_LIMITS.passwordResetPerEmail, now);
   if (!perEmail.allowed) return;
 
-  const user = await prisma.user.findUnique({ where: { email }, select: { id: true, fullName: true, status: true } });
-  if (!user || user.status === "SUSPENDED" || user.status === "BANNED") return;
+  // One link resets the password for every account on the address (they share it).
+  const user = await prisma.user.findFirst({
+    where: { email, status: { notIn: ["SUSPENDED", "BANNED"] } },
+    orderBy: { lastSignInAt: { sort: "desc", nulls: "last" } },
+    select: { id: true, fullName: true },
+  });
+  if (!user) return;
   const token = await issueToken(user.id, "PASSWORD_RESET", RESET_TTL_MS, now);
   await sendEmail({
     to: email,
@@ -121,6 +139,7 @@ export async function resetPasswordWithToken(input: { token: string; newPassword
   if (record.user.status === "SUSPENDED" || record.user.status === "BANNED") fail("This account has been suspended. Contact support for help.");
   validatePassword(input.newPassword, { email: record.user.email });
   const passwordHash = await hashPassword(input.newPassword);
+  const sharing = await accountIdsSharingPassword(record.user);
 
   await prisma.$transaction(async (tx) => {
     // Claiming the token and changing the password happen together, so a link cannot be used twice.
@@ -130,6 +149,11 @@ export async function resetPasswordWithToken(input: { token: string; newPassword
       where: { id: record.userId },
       data: { passwordHash, sessionVersion: { increment: 1 }, emailVerifiedAt: record.user.emailVerifiedAt ?? now },
     });
+    const linked = sharing.filter((id) => id !== record.userId);
+    if (linked.length) {
+      await tx.user.updateMany({ where: { id: { in: linked } }, data: { passwordHash, sessionVersion: { increment: 1 } } });
+      await tx.user.updateMany({ where: { id: { in: linked }, emailVerifiedAt: null }, data: { emailVerifiedAt: now } });
+    }
   });
   await resetRateLimit(rateLimitKey("login:account", record.user.email));
 }
@@ -138,4 +162,27 @@ export async function resetPasswordWithToken(input: { token: string; newPassword
 export async function purgeExpiredTokens(now = new Date()) {
   const result = await prisma.authToken.deleteMany({ where: { expiresAt: { lte: now } } });
   return result.count;
+}
+
+/**
+ * Confirms the signed-in member's address with the six-digit code that was emailed to it.
+ * Wrong guesses are limited per account, and a correct code works once.
+ */
+export async function verifyEmailWithCode(actor: Actor | null, codeInput: string, now = new Date()) {
+  if (!actor) fail("Please log in to continue.");
+  const code = codeInput.replace(/\s/g, "");
+  if (!/^\d{6}$/.test(code)) fail("Enter the 6-digit code from the email.");
+  const user = await prisma.user.findUnique({ where: { id: actor.id }, select: { id: true, email: true, userType: true, emailVerifiedAt: true } });
+  if (!user) fail("Please log in to continue.");
+  if (user.emailVerifiedAt) return;
+  await enforceRateLimit(rateLimitKey("verify-code", actor.id), RATE_LIMITS.verificationCode, now);
+  const record = await prisma.authToken.findUnique({ where: { tokenHash: hashCode(actor.id, code) } });
+  if (!record || record.userId !== actor.id || record.purpose !== "EMAIL_VERIFICATION" || record.usedAt || record.expiresAt <= now) {
+    fail("That code is not correct or has expired. Check the latest email, or send a new code.");
+  }
+  await prisma.$transaction([
+    prisma.authToken.update({ where: { id: record.id }, data: { usedAt: now } }),
+    prisma.user.updateMany({ where: { id: { in: await accountIdsSharingPassword(user) }, emailVerifiedAt: null }, data: { emailVerifiedAt: now } }),
+  ]);
+  await resetRateLimit(rateLimitKey("verify-code", actor.id));
 }

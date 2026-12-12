@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type ActionState, fail, runAction, text } from "@/lib/action-state";
-import { createSession, destroySession, getCurrentUser } from "@/lib/auth";
+import { createPendingSignIn, createSession, destroySession, getCurrentUser } from "@/lib/auth";
+import { addLinkedAccount, switchToLinkedAccount } from "@/lib/services/linked-accounts";
 import { changePassword, deleteAccount, signOutEverywhere, updateAccountDetails } from "@/lib/services/accounts";
 import { cancelTwoFactorSetup, confirmTwoFactorSetup, disableTwoFactor, startTwoFactorSetup } from "@/lib/services/two-factor";
 
@@ -82,4 +83,34 @@ export async function removeAccount(_prev: ActionState, formData: FormData): Pro
   });
   if (result?.error) return result;
   redirect("/?account=deleted");
+}
+
+/** Creates the signed-in person's other account (candidate or employer) and moves them into it. */
+export async function addAccount(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const result = await runAction(async () => {
+    const created = await addLinkedAccount(await getCurrentUser(), {
+      currentPassword: text(formData, "currentPassword"),
+      businessName: text(formData, "businessName"),
+    });
+    await createSession(created.id, created.sessionVersion);
+    revalidatePath("/", "layout");
+  });
+  if (result?.error) return result;
+  redirect("/profile?welcome=1");
+}
+
+/** Moves to the other account on the same email. Used as a plain form action in the account menu. */
+export async function switchAccount() {
+  let needsCode = false;
+  try {
+    const target = await switchToLinkedAccount(await getCurrentUser());
+    needsCode = target.needsCode;
+    // An account with two-step sign-in still asks for its code; no session exists for it until then.
+    if (needsCode) await createPendingSignIn(target.id, "/dashboard");
+    else await createSession(target.id, target.sessionVersion);
+  } catch {
+    redirect("/account");
+  }
+  revalidatePath("/", "layout");
+  redirect(needsCode ? "/login/verify" : "/dashboard");
 }
