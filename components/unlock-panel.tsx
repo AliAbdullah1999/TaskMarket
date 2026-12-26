@@ -20,7 +20,7 @@ function FeeLine({ workType, fee }: { workType: WorkType; fee: number }) {
         <span className="block text-sm font-semibold text-slate-900">{hireTypeLabels[workType].worker}</span>
         <span className="block text-xs text-slate-600">{workType === "SALARIED" ? `Service fee per hiring, with ${MAX_REPLACEMENTS} free replacements` : "Service fee for this worker"}</span>
       </span>
-      <span data-unlock-fee className="text-base font-bold text-slate-950 tabular-nums">{formatPKR(fee)}</span>
+      <span data-unlock-fee className="text-base font-semibold text-slate-950 tabular-nums">{formatPKR(fee)}</span>
     </div>
   );
 }
@@ -34,7 +34,7 @@ export function UnlockPanel({ profileId, unlock, contact, payOnline, paymentInst
     return (
       <Card className="border-emerald-200">
         <p data-contact-unlocked className="text-xs font-semibold uppercase tracking-wider text-brand">Contact details unlocked</p>
-        <h2 className="mt-2 text-xl font-bold tracking-tight text-slate-950">{contact.fullName}</h2>
+        <h2 className="mt-2 text-xl font-semibold tracking-tight text-slate-950">{contact.fullName}</h2>
         <dl className="mt-4 space-y-3 text-sm">
           <div className="flex items-center gap-3">
             <Icon name="phone" className="h-[18px] w-[18px] text-slate-400" />
@@ -65,7 +65,7 @@ export function UnlockPanel({ profileId, unlock, contact, payOnline, paymentInst
   if (unlock?.status === "PENDING" && unlock.viaTransfer) {
     return (
       <Card>
-        <h2 className="text-lg font-bold text-slate-950">Payment awaiting confirmation</h2>
+        <h2 className="text-lg font-semibold text-slate-950">Payment awaiting confirmation</h2>
         <Notice tone="warning" className="mt-4">
           You asked to unlock this worker on {formatDate(unlock.createdAt)} for {formatPKR(unlock.amount)} ({hireTypeLabels[unlock.hireType].name.toLowerCase()})
           {unlock.requestedReference ? `, reference ${unlock.requestedReference}` : ""}. The contact details appear here once our team confirms the payment.
@@ -82,7 +82,7 @@ export function UnlockPanel({ profileId, unlock, contact, payOnline, paymentInst
   if (fee === null) {
     return (
       <Card>
-        <h2 className="text-lg font-bold text-slate-950">Not included in your plan</h2>
+        <h2 className="text-lg font-semibold text-slate-950">Not included in your plan</h2>
         <p className="mt-2 text-sm leading-6 text-slate-600">This is a {hireTypeLabels[workType].worker.toLowerCase()}. Your plan covers daily-wage workers only.</p>
         <Link href="/pricing" className="mt-4 inline-flex min-h-11 items-center font-semibold text-brand hover:underline">See Pro and Business →</Link>
       </Card>
@@ -94,7 +94,7 @@ export function UnlockPanel({ profileId, unlock, contact, payOnline, paymentInst
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name="lock" className="h-5 w-5" /></span>
         <div>
-          <h2 className="text-lg font-bold text-slate-950">Unlock contact details</h2>
+          <h2 className="text-lg font-semibold text-slate-950">Unlock contact details</h2>
           <p className="text-sm text-slate-600">Shown to you as soon as the fee is confirmed.</p>
         </div>
       </div>

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { signup } from "@/app/actions/auth";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { PasswordInput } from "@/components/password-input";
@@ -10,42 +9,13 @@ import { CITIES } from "@/lib/constants";
 
 type SignupRole = "CANDIDATE" | "EMPLOYER";
 
-const roles: { value: SignupRole; icon: "user" | "briefcase"; title: string; body: string }[] = [
-  { value: "CANDIDATE", icon: "user", title: "As a worker", body: "Build a profile, discover jobs and apply." },
-  { value: "EMPLOYER", icon: "briefcase", title: "As an employer", body: "Post vacancies and manage applicants." },
-];
-
-export function SignupForm({ appName, defaultRole }: { appName: string; defaultRole: SignupRole }) {
-  const [role, setRole] = useState<SignupRole>(defaultRole);
+/** One account type per page: the worker and employer forms live at /signup/worker and /signup/employer. */
+export function SignupForm({ role }: { role: SignupRole }) {
   const isEmployer = role === "EMPLOYER";
 
   return (
     <ActionForm action={signup} className="mt-7 space-y-6">
-      <fieldset>
-        <legend className="sr-only">How will you use {appName}?</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {roles.map((item) => (
-            <label
-              key={item.value}
-              className="group flex cursor-pointer items-center gap-3.5 rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 transition hover:border-slate-300 has-[:checked]:border-transparent has-[:checked]:bg-linear-to-b has-[:checked]:from-brand has-[:checked]:to-brand-strong has-[:checked]:text-white has-[:checked]:shadow-md has-[:checked]:shadow-brand/30 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand"
-            >
-              <input
-                type="radio"
-                name="userType"
-                value={item.value}
-                checked={role === item.value}
-                onChange={() => setRole(item.value)}
-                className="sr-only"
-              />
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-slate-800 group-has-[:checked]:bg-white/20 group-has-[:checked]:text-white"><Icon name={item.icon} className="h-6 w-6" /></span>
-              <span>
-                <span className="block font-semibold">{item.title}</span>
-                <span className="mt-0.5 block text-xs text-slate-600 group-has-[:checked]:text-white/90">{item.body}</span>
-              </span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <input type="hidden" name="userType" value={role} />
 
       {!isEmployer ? (
         <fieldset>
@@ -55,8 +25,8 @@ export function SignupForm({ appName, defaultRole }: { appName: string; defaultR
               { value: "DAILY_WAGE", title: "Daily-wage or task work", body: "Paid by the day or by the job" },
               { value: "SALARIED", title: "Salaried job", body: "Regular work with a monthly salary" },
             ].map((item, index) => (
-              <label key={item.value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 hover:border-slate-300 has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
-                <input type="radio" name="workType" value={item.value} required defaultChecked={index === 0} className="mt-1 h-4 w-4 accent-emerald-700" />
+              <label key={item.value} className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-surface-muted p-4 hover:border-slate-300 has-[:checked]:border-brand has-[:checked]:bg-brand-soft">
+                <input type="radio" name="workType" value={item.value} required defaultChecked={index === 0} className="mt-1 h-4 w-4 accent-brand" />
                 <span>
                   <span className="block text-sm font-semibold text-slate-900">{item.title}</span>
                   <span className="block text-xs text-slate-600">{item.body}</span>
@@ -98,7 +68,7 @@ export function SignupForm({ appName, defaultRole }: { appName: string; defaultR
       </div>
 
       <label className="flex items-start gap-3 text-sm leading-6 text-slate-700">
-        <input type="checkbox" name="acceptTerms" required className="mt-1 h-4 w-4 accent-emerald-700" />
+        <input type="checkbox" name="acceptTerms" required className="mt-1 h-4 w-4 accent-brand" />
         <span>
           I am 18 or older and I agree to the{" "}
           <Link href="/terms" target="_blank" className="font-semibold text-brand hover:underline">Terms of Service</Link> and{" "}

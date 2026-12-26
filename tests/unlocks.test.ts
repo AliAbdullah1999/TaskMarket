@@ -118,7 +118,7 @@ describe("what an employer sees before paying", () => {
 
 describe("the three employer plans", () => {
   test("prices and what each plan opens", () => {
-    assert.deepEqual([PLAN_PRICES.EMPLOYER_BASIC, PLAN_PRICES.EMPLOYER_GROWTH, PLAN_PRICES.EMPLOYER_BUSINESS], [5000, 15000, 35000]);
+    assert.deepEqual([PLAN_PRICES.EMPLOYER_BASIC, PLAN_PRICES.EMPLOYER_GROWTH, PLAN_PRICES.EMPLOYER_BUSINESS], [1500, 5000, 10000]);
     assert.deepEqual(EMPLOYER_PLAN_ACCESS.EMPLOYER_BASIC.workTypes, ["DAILY_WAGE"]);
     assert.deepEqual(EMPLOYER_PLAN_ACCESS.EMPLOYER_GROWTH.workTypes, ["DAILY_WAGE", "SALARIED"]);
     assert.deepEqual([UNLOCK_FEES.DAILY_WAGE, UNLOCK_FEES.SALARIED], [100, 15000]);
@@ -171,7 +171,7 @@ describe("the three employer plans", () => {
     const upgrade = await requestMembership(employer, { plan: "EMPLOYER_BUSINESS", reference: "" }, now);
     const period = await reviewMembershipRequest(admin, { subscriptionId: upgrade.id, decision: "approve", paymentReference: "IBFT-900", note: "" }, now);
     assert.equal(period?.start.getTime(), now.getTime());
-    assert.equal((await prisma.subscription.findUniqueOrThrow({ where: { id: upgrade.id } })).amount, 35000);
+    assert.equal((await prisma.subscription.findUniqueOrThrow({ where: { id: upgrade.id } })).amount, 10000);
     assert.equal((await getEmployerAccess(prisma, employer.id, now))?.plan, "EMPLOYER_BUSINESS");
     const overview = await getMembershipOverview(prisma, employer.id, ["EMPLOYER_BASIC", "EMPLOYER_GROWTH", "EMPLOYER_BUSINESS"], now);
     assert.equal(overview.active?.plan, "EMPLOYER_BUSINESS");

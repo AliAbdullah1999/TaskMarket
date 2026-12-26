@@ -117,6 +117,7 @@ export const getCurrentUser = cache(async () => {
       sessionVersion: true,
       emailVerifiedAt: true,
       totpEnabledAt: true,
+      lastActiveAt: true,
     },
   });
   if (!user || user.status === "SUSPENDED" || user.status === "BANNED") return null;

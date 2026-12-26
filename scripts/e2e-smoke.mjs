@@ -95,7 +95,7 @@ async function plantCode(email, type, code) {
 // ---------------------------------------------------------------- Guests: this is not a job board
 const home = await get("/");
 record("Home page explains the service to employers", home.status === 200 && home.text.includes('id="how-it-works"') && home.text.includes('id="workers"'));
-record("Home page shows no plans or prices", !home.text.includes('id="pricing"') && !["5,000", "15,000", "35,000", "Simple pricing"].some((text) => home.text.includes(text)));
+record("Home page shows no plans or prices", !home.text.includes('id="pricing"') && !["1,500", "5,000", "10,000", "Simple pricing"].some((text) => home.text.includes(text)));
 for (const [page, heading] of [["/about", "Hiring by skill"], ["/how-it-works", "From a need to a person you can call"], ["/employers", "Find skilled people without asking around"], ["/workers", "Let employers find you for what you can do"], ["/faq", "Questions, answered"], ["/contact", "Get in touch"]]) {
   const res = await get(page);
   record(`Marketing page ${page} is public`, res.status === 200 && res.text.includes(heading), `status ${res.status}`);
@@ -103,7 +103,7 @@ for (const [page, heading] of [["/about", "Hiring by skill"], ["/how-it-works", 
 const sitemapXml = await get("/sitemap.xml");
 record("The sitemap lists the marketing pages", ["/about", "/how-it-works", "/employers", "/workers", "/faq", "/contact"].every((page) => sitemapXml.text.includes(`${page}</loc>`)));
 const pricingGuest = await get("/pricing");
-record("Pricing shows the three employer plans at yearly prices, and no worker plan", pricingGuest.status === 200 && ["EMPLOYER_BASIC", "EMPLOYER_GROWTH", "EMPLOYER_BUSINESS"].every((plan) => pricingGuest.text.includes(`data-plan="${plan}"`)) && pricingGuest.text.includes("5,000") && pricingGuest.text.includes("15,000") && pricingGuest.text.includes("35,000") && !pricingGuest.text.includes("Candidate Pro"));
+record("Pricing shows the three employer plans at yearly prices, and no worker plan", pricingGuest.status === 200 && ["EMPLOYER_BASIC", "EMPLOYER_GROWTH", "EMPLOYER_BUSINESS"].every((plan) => pricingGuest.text.includes(`data-plan="${plan}"`)) && pricingGuest.text.includes("1,500") && pricingGuest.text.includes("5,000") && pricingGuest.text.includes("10,000") && !pricingGuest.text.includes("Candidate Pro"));
 record("Pricing shows the service fee by worker category, with the free replacements", pricingGuest.text.includes("Daily-wage or task worker") && pricingGuest.text.includes("Salaried worker") && pricingGuest.text.includes("10,000") && /free replacements/.test(pricingGuest.text));
 for (const gone of ["/jobs", "/jobs/new", "/jobs/manage", "/applications", "/alerts", "/admin/jobs", "/admin/reports"]) {
   record(`Retired page ${gone} is gone (404)`, (await get(gone)).status === 404);
@@ -114,16 +114,24 @@ const sitemap = (await get("/sitemap.xml")).text;
 record("The sitemap lists no jobs or worker profiles", sitemap.includes("/pricing") && !sitemap.includes("/jobs") && !sitemap.includes("/candidates"));
 record("robots.txt keeps private areas out of search engines", /Disallow: \/admin/.test((await get("/robots.txt")).text) && /Disallow: \/candidates/.test((await get("/robots.txt")).text));
 record("Guest header has no job links", !home.text.includes('href="/jobs"'));
-for (const page of ["/login", "/signup"]) {
+for (const page of ["/login", "/signup", "/signup/worker", "/signup/employer"]) {
   const text = (await get(page)).text;
   record(`${page} shows the landmarks photo`, text.includes("auth-landmarks"));
 }
+const signupChooser = (await get("/signup")).text;
+record("/signup only sends people to the worker or employer page", signupChooser.includes('href="/signup/worker"') && signupChooser.includes('href="/signup/employer"') && !signupChooser.includes('name="password"'));
+const workerSignup = (await get("/signup/worker")).text;
+record("The worker sign-up page registers workers only", /name="userType"[^>]*value="CANDIDATE"|value="CANDIDATE"[^>]*name="userType"/.test(workerSignup) && workerSignup.includes('name="workType"') && !workerSignup.includes('name="businessName"'));
+const employerSignup = (await get("/signup/employer")).text;
+record("The employer sign-up page registers employers only", /name="userType"[^>]*value="EMPLOYER"|value="EMPLOYER"[^>]*name="userType"/.test(employerSignup) && employerSignup.includes('name="businessName"') && !employerSignup.includes('name="workType"'));
+expectRedirect("An old ?role=EMPLOYER link goes to the employer page", await get("/signup?role=EMPLOYER"), /\/signup\/employer$/);
+expectRedirect("An old ?role=CANDIDATE link goes to the worker page", await get("/signup?role=CANDIDATE"), /\/signup\/worker$/);
 
 // ---------------------------------------------------------------- Worker: register, confirm by code, profile only
-expectText("A worker must give a mobile number", await act("/signup", "signup", { userType: "CANDIDATE", fullName: "E2E Worker", email: W, city: "Karachi", phone: "", workType: "DAILY_WAGE", password: "workerpass1", acceptTerms: "on" }), /mobile number/);
-expectText("Signup cannot create an admin", await act("/signup", "signup", { userType: "ADMIN", fullName: "Evil", email: `evil${stamp}@e2e.test`, city: "Karachi", phone: PHONE, workType: "DAILY_WAGE", password: "workerpass1", acceptTerms: "on" }), /"error"/);
-expectText("A worker must choose a kind of work", await act("/signup", "signup", { userType: "CANDIDATE", fullName: "E2E Worker", email: W, city: "Karachi", phone: PHONE, workType: "", password: "workerpass1", acceptTerms: "on" }), /daily-wage or salaried/);
-const signupWorker = await act("/signup", "signup", { userType: "CANDIDATE", fullName: "E2E Worker", email: W, city: "Karachi", phone: PHONE, workType: "DAILY_WAGE", password: "workerpass1", acceptTerms: "on" });
+expectText("A worker must give a mobile number", await act("/signup/worker", "signup", { userType: "CANDIDATE", fullName: "E2E Worker", email: W, city: "Karachi", phone: "", workType: "DAILY_WAGE", password: "workerpass1", acceptTerms: "on" }), /mobile number/);
+expectText("Signup cannot create an admin", await act("/signup/worker", "signup", { userType: "ADMIN", fullName: "Evil", email: `evil${stamp}@e2e.test`, city: "Karachi", phone: PHONE, workType: "DAILY_WAGE", password: "workerpass1", acceptTerms: "on" }), /"error"/);
+expectText("A worker must choose a kind of work", await act("/signup/worker", "signup", { userType: "CANDIDATE", fullName: "E2E Worker", email: W, city: "Karachi", phone: PHONE, workType: "", password: "workerpass1", acceptTerms: "on" }), /daily-wage or salaried/);
+const signupWorker = await act("/signup/worker", "signup", { userType: "CANDIDATE", fullName: "E2E Worker", email: W, city: "Karachi", phone: PHONE, workType: "DAILY_WAGE", password: "workerpass1", acceptTerms: "on" });
 expectRedirect("Worker registration goes to the code page", signupWorker, /^\/verify-email/);
 const C = signupWorker.cookie;
 record("Worker registration sets a session cookie", Boolean(C));
@@ -157,7 +165,7 @@ record("The worker profile page has no job-board parts", profilePage.status === 
 expectText("A worker cannot remove their mobile number", await act("/account", "updateAccount", { fullName: "E2E Worker", city: "Karachi", phone: "" }, C), /mobile number/);
 
 // ---------------------------------------------------------------- Employer: plan first, then search without contact details
-const signupEmployer = await act("/signup", "signup", { userType: "EMPLOYER", fullName: "E2E Recruiter", businessName: "E2E Traders", email: E, city: "Lahore", phone: "", password: "employer1", acceptTerms: "on" });
+const signupEmployer = await act("/signup/employer", "signup", { userType: "EMPLOYER", fullName: "E2E Recruiter", businessName: "E2E Traders", email: E, city: "Lahore", phone: "", password: "employer1", acceptTerms: "on" });
 expectRedirect("Employer registration goes to the code page", signupEmployer, /^\/verify-email/);
 const EC = signupEmployer.cookie;
 expectText("An unconfirmed employer cannot unlock anyone", await act(`/candidates/${PID}`, "requestUnlock", { profileId: PID, reference: "" }, EC), /confirm|6-digit code/i);
@@ -215,7 +223,7 @@ const adminPage = await get("/admin", A);
 record("The admin console counts unlocked contacts and has no job moderation", adminPage.status === 200 && adminPage.text.includes("Contacts unlocked") && !adminPage.text.includes("/admin/jobs"));
 
 // A second employer with a plan sees nothing of the first employer's unlock.
-const signupE2 = await act("/signup", "signup", { userType: "EMPLOYER", fullName: "E2E Rival", businessName: "Rival Traders", email: E2, city: "Lahore", phone: "", password: "employer2", acceptTerms: "on" });
+const signupE2 = await act("/signup/employer", "signup", { userType: "EMPLOYER", fullName: "E2E Rival", businessName: "Rival Traders", email: E2, city: "Lahore", phone: "", password: "employer2", acceptTerms: "on" });
 const EC2 = signupE2.cookie;
 await confirmEmail(E2);
 expectText("An employer can request the Basic plan", await act("/pricing", "requestSubscription", { plan: "EMPLOYER_BASIC", reference: "IBFT-E2E-002" }, EC2), /Request submitted/);
@@ -235,7 +243,7 @@ expectText("An employer can cancel their own waiting request", await act("/conta
 const salariedWorkers = [];
 for (const n of [1, 2, 3, 4]) {
   const email = `sal${n}${stamp}@e2e.test`;
-  const signup = await act("/signup", "signup", { userType: "CANDIDATE", fullName: `E2E Salaried ${n}`, email, city: "Lahore", phone: `0300222333${n}`, workType: "SALARIED", password: "workerpass1", acceptTerms: "on" });
+  const signup = await act("/signup/worker", "signup", { userType: "CANDIDATE", fullName: `E2E Salaried ${n}`, email, city: "Lahore", phone: `0300222333${n}`, workType: "SALARIED", password: "workerpass1", acceptTerms: "on" });
   await confirmEmail(email);
   await act("/profile", "updateCandidateProfile", { headline: `E2E Accountant ${n}`, summary: "Bookkeeping and payroll.", skills: "Excel, Payroll", experienceYears: "4", isPublic: "on", workType: "SALARIED" }, signup.cookie);
   const row = await one(`select cp.id, cp."workType" from "CandidateProfile" cp join "User" u on u.id = cp."userId" where u.email = $1`, [email]);

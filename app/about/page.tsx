@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckList, FeatureGrid, MarketingHero, MarketingSection, PHOTOS, PhotoFrame, PrimaryLink, SecondaryLink, type Feature } from "@/components/marketing";
+import { CheckList, FeatureGrid, MarketingHero, MarketingSection, PHOTOS, PhotoFrame, PrimaryLink, SecondaryLink, cardClass, h2Class, sectionPad, type Feature } from "@/components/marketing";
 import { APP_NAME, LEGAL_ENTITY } from "@/lib/constants";
 
 export const metadata: Metadata = {
@@ -15,6 +15,20 @@ const principles: Feature[] = [
   { icon: "phone", title: "Direct hiring", body: "The employer calls the worker and the two agree the work, wages and terms themselves. There is no agent in between." },
 ];
 
+const whatWeDo = [
+  "Give workers one place to describe their skills and experience",
+  "Let employers search those profiles by skill, city and experience",
+  "Keep contact details hidden until an employer chooses a worker",
+  "Confirm each account's email address",
+];
+
+const whatWeDoNot = [
+  "We are not an employer, a recruitment agency or a staffing agency",
+  "We do not set, collect or pay wages. Those are agreed between the employer and the worker",
+  "We do not verify a worker's identity, skills or background, or the work an employer offers",
+  "We do not promise that a worker will be contacted or that an employer will find someone",
+];
+
 export default function AboutPage() {
   return (
     <main>
@@ -22,17 +36,17 @@ export default function AboutPage() {
         eyebrow={`About ${APP_NAME}`}
         title="Hiring by skill, with nobody in the middle."
         intro={`${APP_NAME} is a hiring tool for employers in Pakistan. Workers describe what they can do. Employers search those skills, choose a person and contact them directly.`}
-        image={PHOTOS.electrician}
+        image={PHOTOS.mechanic}
       >
-        <PrimaryLink href="/signup?role=EMPLOYER">Start hiring</PrimaryLink>
+        <PrimaryLink href="/signup/employer">Start hiring</PrimaryLink>
         <SecondaryLink href="/how-it-works">See how it works</SecondaryLink>
       </MarketingHero>
 
-      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-6">
-        <div className="grid items-center gap-10 lg:grid-cols-2">
+      <section>
+        <div className={`${sectionPad} grid items-center gap-14 lg:grid-cols-2`}>
           <div>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-950">Why it works this way</h2>
-            <div className="mt-5 space-y-4 leading-7 text-slate-700">
+            <h2 className={h2Class}>Why it works this way</h2>
+            <div className="mt-8 max-w-xl space-y-5 text-lg leading-[1.6] text-slate-600">
               <p>
                 Finding a good electrician for a day, or a reliable accountant for years, usually depends on who you happen to know. Employers ask around. Workers wait to hear about work, or pay someone who promises to find it.
               </p>
@@ -44,8 +58,8 @@ export default function AboutPage() {
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <PhotoFrame photo={PHOTOS.toolbelt} className="col-span-2 aspect-[16/9] rounded-2xl" />
+          <div className="grid grid-cols-2 gap-5">
+            <PhotoFrame photo={PHOTOS.toolbelt} className="col-span-2 aspect-[16/9] rounded-2xl shadow-card" />
             <PhotoFrame photo={PHOTOS.workbench} sizes="(min-width: 1024px) 270px, 50vw" />
             <PhotoFrame photo={PHOTOS.officeDesk} sizes="(min-width: 1024px) 270px, 50vw" />
           </div>
@@ -53,39 +67,25 @@ export default function AboutPage() {
       </section>
 
       <MarketingSection band title="What we stand for" intro="Four rules shape every part of the service.">
-        <FeatureGrid items={principles} columns={2} />
+        <FeatureGrid items={principles} columns={4} />
       </MarketingSection>
 
       <MarketingSection title="What we are, and what we are not" intro="We would rather be clear about this before you sign up.">
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-white p-6 shadow-card">
-            <h3 className="text-lg font-semibold text-slate-950">What we do</h3>
-            <div className="mt-4">
-              <CheckList
-                items={[
-                  "Give workers one place to describe their skills and experience",
-                  "Let employers search those profiles by skill, city and experience",
-                  "Keep contact details hidden until an employer chooses a worker",
-                  "Confirm each account's email address",
-                ]}
-              />
-            </div>
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className={`${cardClass} p-7 sm:p-9`}>
+            <h3 className="text-2xl font-semibold tracking-tight text-slate-950">What we do</h3>
+            <div className="mt-7"><CheckList items={whatWeDo} /></div>
           </div>
-          <div className="rounded-2xl border border-line bg-white p-6 shadow-card">
-            <h3 className="text-lg font-semibold text-slate-950">What we do not do</h3>
-            <ul className="mt-4 space-y-3 text-slate-700">
-              {[
-                "We are not an employer, a recruitment agency or a staffing agency",
-                "We do not set, collect or pay wages. Those are agreed between the employer and the worker",
-                "We do not verify a worker's identity, skills or background, or the work an employer offers",
-                "We do not promise that a worker will be contacted or that an employer will find someone",
-              ].map((item) => (
-                <li key={item} className="flex gap-2.5"><span aria-hidden="true" className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" />{item}</li>
+          <div className="rounded-2xl bg-surface-sunken p-7 ring-1 ring-line sm:p-9">
+            <h3 className="text-2xl font-semibold tracking-tight text-slate-950">What we do not do</h3>
+            <ul className="mt-7 space-y-3.5 text-slate-700">
+              {whatWeDoNot.map((item) => (
+                <li key={item} className="flex gap-3"><span aria-hidden="true" className="mt-3 h-px w-4 shrink-0 bg-slate-400" />{item}</li>
               ))}
             </ul>
           </div>
         </div>
-        <p className="mt-6 text-sm leading-6 text-slate-600">
+        <p className="mt-12 border-t border-line pt-6 text-sm leading-6 text-slate-600">
           {LEGAL_ENTITY !== APP_NAME ? `${APP_NAME} is operated by ${LEGAL_ENTITY}. ` : ""}
           The full rules are in our <Link href="/terms" className="font-semibold text-brand hover:underline">Terms of Service</Link> and <Link href="/privacy" className="font-semibold text-brand hover:underline">Privacy Policy</Link>. Questions are welcome on the <Link href="/contact" className="font-semibold text-brand hover:underline">contact page</Link>.
         </p>

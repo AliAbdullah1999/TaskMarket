@@ -62,8 +62,304 @@ model User {
   reportsResolved       MessageReport[]   @relation("ReportsResolved")
   unlocksBought         ContactUnlock[]   @relation("UnlocksBought")
   unlocksOfMe           ContactUnlock[]   @relation("UnlocksOfMe")
+  /// Last time the member used the site while signed in (written at most once an hour).
+  lastActiveAt          DateTime?
+  verificationRequests  VerificationRequest[] @relation("VerificationOwner")
+  verificationsReviewed VerificationRequest[] @relation("VerificationReviewer")
+  candidateFolders      CandidateFolder[]
+  savedCandidates       SavedCandidate[]  @relation("SavedBy")
+  savedByEmployers      SavedCandidate[]  @relation("SavedWorker")
+  employerNotes         EmployerNote[]    @relation("NotesWritten")
+  notesAboutMe          EmployerNote[]    @relation("NotesAbout")
+  savedSearches         SavedSearch[]
+  notifications         Notification[]
+  abuseReportsFiled     AbuseReport[]     @relation("AbuseReportsFiled")
+  abuseReportsAbout     AbuseReport[]     @relation("AbuseReportsAbout")
+  abuseReportsAssigned  AbuseReport[]     @relation("AbuseReportsAssigned")
+  abuseReportsResolved  AbuseReport[]     @relation("AbuseReportsResolved")
+  abuseReportNotes      AbuseReportNote[]
 
   @@unique([email, userType])
+  @@index([lastActiveAt])
+}
+
+/// One request to have something about an account checked by an administrator: a worker's
+/// identity, mobile number, skill or experience, or an employer's business. A resubmission
+/// after a rejection is a new row, so the rows of one account are its verification history.
+model VerificationRequest {
+  id                 String             @id @default(cuid())
+  userId             String
+  user               User               @relation("VerificationOwner", fields: [userId], references: [id], onDelete: Cascade)
+  kind               VerificationKind
+  status             VerificationStatus @default(PENDING)
+  /// What is being claimed, in the member's words: the skill, the experience, or a note for the reviewer.
+  statement          String?
+  /// IDENTITY only. The CNIC number, encrypted (lib/verification-crypto.ts). Removed with the documents.
+  cnicEncrypted      String?
+  /// IDENTITY only. Keyed hash of the CNIC number, kept so the same CNIC on two accounts can be spotted.
+  cnicHash           String?
+  /// MOBILE only. The number that was checked; the verification lapses when the account's number changes.
+  phone              String?
+  /// EMPLOYER only.
+  employerKind       EmployerKind?
+  businessName       String?
+  registrationNumber String?
+  representativeName String?
+  representativeRole String?
+  contactPhone       String?
+  reviewedById       String?
+  reviewedBy         User?              @relation("VerificationReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt         DateTime?
+  /// The reason given to the member when the request is rejected.
+  reviewNote         String?
+  /// A VERIFIED request counts until this moment. Null means it does not lapse by date.
+  expiresAt          DateTime?
+  /// When the uploaded files and the CNIC number were deleted under the retention policy.
+  documentsPurgedAt  DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  documents          VerificationDocument[]
+
+  @@index([userId, kind, status])
+  @@index([status, kind, createdAt])
+  @@index([cnicHash])
+}
+
+/// A file uploaded for a verification request (CNIC front/back, selfie, certificate). Stored
+/// in the database like CVs, and served only to the owner and to administrators.
+model VerificationDocument {
+  id        String              @id @default(cuid())
+  requestId String
+  request   VerificationRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  /// CNIC_FRONT, CNIC_BACK, SELFIE or SUPPORTING.
+  role      String
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  data      Bytes
+  createdAt DateTime            @default(now())
+
+  @@index([requestId])
+}
+
+/// An employer's own folder of saved workers. Never visible to workers or other employers.
+model CandidateFolder {
+  id         String           @id @default(cuid())
+  employerId String
+  employer   User             @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  name       String
+  createdAt  DateTime         @default(now())
+  saved      SavedCandidate[]
+
+  @@unique([employerId, name])
+}
+
+/// A worker an employer saved. One row per employer and worker, so a worker sits in one folder at a time.
+model SavedCandidate {
+  id          String           @id @default(cuid())
+  employerId  String
+  employer    User             @relation("SavedBy", fields: [employerId], references: [id], onDelete: Cascade)
+  candidateId String
+  candidate   User             @relation("SavedWorker", fields: [candidateId], references: [id], onDelete: Cascade)
+  /// Null when the folder was deleted: the worker stays saved, without a folder.
+  folderId    String?
+  folder      CandidateFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  createdAt   DateTime         @default(now())
+
+  @@unique([employerId, candidateId])
+  @@index([folderId])
+  @@index([candidateId])
+}
+
+/// An employer's private, dated note about a worker they saved or unlocked.
+model EmployerNote {
+  id          String   @id @default(cuid())
+  employerId  String
+  employer    User     @relation("NotesWritten", fields: [employerId], references: [id], onDelete: Cascade)
+  candidateId String
+  candidate   User     @relation("NotesAbout", fields: [candidateId], references: [id], onDelete: Cascade)
+  body        String
+  createdAt   DateTime @default(now())
+
+  @@index([employerId, candidateId, createdAt])
+  @@index([candidateId])
+}
+
+/// A worker search an employer saved, with how often to be told about new matches.
+model SavedSearch {
+  id             String            @id @default(cuid())
+  employerId     String
+  employer       User              @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  name           String
+  /// The search as a URL query string, exactly as /candidates reads it.
+  query          String
+  frequency      NotifyFrequency   @default(DAILY)
+  /// Whether matches are also emailed. In-app notifications follow `frequency` alone.
+  emailEnabled   Boolean           @default(true)
+  lastNotifiedAt DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  matches        SavedSearchMatch[]
+
+  @@index([employerId])
+  @@index([frequency, lastNotifiedAt])
+}
+
+/// A worker profile a saved search has already told its employer about, and when. A profile
+/// is announced again only if something relevant changed after `notifiedAt`.
+model SavedSearchMatch {
+  savedSearchId String
+  savedSearch   SavedSearch @relation(fields: [savedSearchId], references: [id], onDelete: Cascade)
+  profileId     String
+  profile       CandidateProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  notifiedAt    DateTime
+
+  @@id([savedSearchId, profileId])
+  @@index([profileId])
+}
+
+/// A message shown to one member inside the app.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// SAVED_SEARCH, VERIFICATION, RECONFIRM or REPORT.
+  kind      String
+  title     String
+  body      String
+  /// A path inside the app to open, when there is one.
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+/// A member's report about another account. Administrators review it; nothing happens automatically.
+model AbuseReport {
+  id             String            @id @default(cuid())
+  reporterId     String
+  reporter       User              @relation("AbuseReportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  subjectId      String
+  subject        User              @relation("AbuseReportsAbout", fields: [subjectId], references: [id], onDelete: Cascade)
+  category       ReportCategory
+  details        String
+  status         ReportStatus      @default(OPEN)
+  assignedToId   String?
+  assignedTo     User?             @relation("AbuseReportsAssigned", fields: [assignedToId], references: [id], onDelete: SetNull)
+  resolvedById   String?
+  resolvedBy     User?             @relation("AbuseReportsResolved", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt     DateTime?
+  resolutionNote String?
+  createdAt      DateTime          @default(now())
+  notes          AbuseReportNote[]
+
+  @@index([status, createdAt])
+  @@index([subjectId, status])
+  @@index([reporterId, createdAt])
+}
+
+/// An administrator's internal note on a report. Never shown to the reporter or the reported account.
+model AbuseReportNote {
+  id        String      @id @default(cuid())
+  reportId  String
+  report    AbuseReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime    @default(now())
+
+  @@index([reportId, createdAt])
+}
+
+enum VerificationKind {
+  IDENTITY
+  MOBILE
+  SKILL
+  EXPERIENCE
+  EMPLOYER
+}
+
+enum VerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  EXPIRED
+}
+
+enum EmployerKind {
+  INDIVIDUAL
+  REGISTERED_BUSINESS
+}
+
+/// In the order an employer would rank them: Postgres sorts enum values as declared.
+enum Availability {
+  AVAILABLE_NOW
+  AVAILABLE_TOMORROW
+  AVAILABLE_THIS_WEEK
+  AVAILABLE_FROM_DATE
+  CURRENTLY_WORKING
+  NOT_AVAILABLE
+}
+
+/// Lowest to highest, so "at least" filters can compare positions.
+enum EducationLevel {
+  NONE
+  PRIMARY
+  MIDDLE
+  MATRIC
+  INTERMEDIATE
+  DIPLOMA
+  BACHELORS
+  MASTERS
+  DOCTORATE
+}
+
+enum EmploymentStatus {
+  UNEMPLOYED
+  EMPLOYED
+  SELF_EMPLOYED
+  STUDENT
+}
+
+enum DocumentVisibility {
+  /// Only the worker.
+  PRIVATE
+  /// Employers who have unlocked the worker's contact details.
+  UNLOCKED
+  /// Every employer whose plan shows the worker's profile. Photographs only.
+  PUBLIC
+}
+
+enum DocumentCategory {
+  WORK_PHOTO
+  PROJECT_PHOTO
+  CERTIFICATE
+  TRAINING
+  WORK_SAMPLE
+  OTHER
+}
+
+enum NotifyFrequency {
+  IMMEDIATE
+  DAILY
+  WEEKLY
+  OFF
+}
+
+enum ReportCategory {
+  HARASSMENT
+  INAPPROPRIATE_CONTACT
+  FAKE_EMPLOYER
+  FRAUDULENT_OPPORTUNITY
+  SUSPICIOUS_BEHAVIOR
+  PRIVACY_VIOLATION
+  FAKE_PROFILE
+  MISLEADING_CREDENTIALS
+  INCORRECT_CONTACT
+  DUPLICATE_ACCOUNT
+  MISLEADING_EXPERIENCE
 }
 
 /// One online checkout for a membership. The membership is created only when the payment
@@ -122,8 +418,18 @@ model CandidateDocument {
   data      Bytes
   createdAt DateTime              @default(now())
   shares    ApplicationDocument[]
+  /// Portfolio details. The file is a PDF or, for photographs, a JPEG, PNG or WebP image.
+  description String?
+  category    DocumentCategory    @default(OTHER)
+  /// The trade or skill the item shows, e.g. "House wiring".
+  trade       String?
+  mimeType    String              @default("application/pdf")
+  visibility  DocumentVisibility  @default(PRIVATE)
+  /// Order on the worker's profile, lowest first.
+  position    Int                 @default(0)
 
   @@index([userId])
+  @@index([userId, position])
 }
 
 /// The candidate chose to include this document with this application, so its employer may download it.
@@ -178,6 +484,8 @@ model MessageReport {
 
 enum ReportStatus {
   OPEN
+  /// An administrator has taken the report and is looking into it.
+  IN_REVIEW
   DISMISSED
   ACTIONED
 }
@@ -264,9 +572,51 @@ model CandidateProfile {
   workType         HireType @default(DAILY_WAGE)
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+  /// Availability as the worker last stated it. Null means not stated.
+  availability           Availability?
+  /// For AVAILABLE_FROM_DATE: the first day the worker can start.
+  availableFrom          DateTime?
+  /// After this moment the stated availability no longer counts (lib/services/availability.ts).
+  availabilityExpiresAt  DateTime?
+  availabilityUpdatedAt  DateTime?
+  preferredHours         String?
+  /// Any of DAY, EVENING, NIGHT, FLEXIBLE.
+  preferredShifts        String[] @default([])
+  /// Cities the worker is willing to work in, besides their own.
+  preferredCities        String[] @default([])
+  maxTravelKm            Int?
+  willingToRelocate      Boolean  @default(false)
+  /// Can take urgent or emergency tasks at short notice.
+  urgentAvailable        Boolean  @default(false)
+  /// Daily-wage workers only, whole rupees.
+  expectedDailyWage      Int?
+  expectedHourlyRate     Int?
+  minimumTaskCharge      Int?
+  /// Salaried workers only.
+  expectedMonthlySalary  Int?
+  employmentStatus       EmploymentStatus?
+  noticePeriodDays       Int?
+  preferredEmploymentType EmploymentType?
+  education              EducationLevel?
+  /// From LANGUAGES in lib/constants.ts.
+  languages              String[] @default([])
+  /// Certificates the worker says they hold. Not checked unless a SKILL verification says so.
+  certifications         String[] @default([])
+  /// 0-100, kept by lib/services/freshness.ts so the search can filter and sort on it.
+  completeness           Int      @default(0)
+  /// Last time the worker saved the profile or confirmed it is still correct.
+  lastConfirmedAt        DateTime @default(now())
+  /// Set when a confirmation ended a stale period; saved searches announce it once.
+  reactivatedAt          DateTime?
+  skillsUpdatedAt        DateTime?
+  /// When the "please confirm your profile" reminder was sent for the current stale period.
+  reconfirmReminderSentAt DateTime?
+  savedSearchMatches     SavedSearchMatch[]
 
   @@index([isPublic, updatedAt])
   @@index([workType, isPublic, updatedAt])
+  @@index([isPublic, lastConfirmedAt])
+  @@index([isPublic, availability])
 }
 
 model EmployerProfile {
@@ -277,7 +627,10 @@ model EmployerProfile {
   website     String?
   industry    String?
   description String?
+  /// True while an EMPLOYER verification request of this account is VERIFIED.
   verified    Boolean  @default(false)
+  /// An individual hiring for themselves, or a registered business. Set by the employer.
+  employerKind EmployerKind @default(INDIVIDUAL)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }

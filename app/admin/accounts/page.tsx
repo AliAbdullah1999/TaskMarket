@@ -53,16 +53,16 @@ export default async function AdminAccountsPage(props: PageProps<"/admin/account
   });
 
   return (
-    <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
       <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand">← Admin console</Link>
       <PageHeader eyebrow="Operations" title="Accounts" description={`${total.toLocaleString()} matching accounts. Suspended users are signed out immediately and cannot log in.`} />
       <form className="mb-6 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} placeholder="Name, email or company" aria-label="Search accounts" className="min-h-11 flex-1 rounded-lg border border-slate-200 bg-white px-4 text-sm sm:max-w-xs" />
-        <select name="role" defaultValue={role} aria-label="Role" className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm">
+        <input name="q" defaultValue={q} placeholder="Name, email or company" aria-label="Search accounts" className="min-h-11 flex-1 rounded-lg border border-slate-200 bg-surface px-4 text-sm sm:max-w-xs" />
+        <select name="role" defaultValue={role} aria-label="Role" className="min-h-11 rounded-lg border border-slate-200 bg-surface px-3 text-sm">
           <option value="">All roles</option>
           {ROLES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
-        <select name="status" defaultValue={status} aria-label="Status" className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm">
+        <select name="status" defaultValue={status} aria-label="Status" className="min-h-11 rounded-lg border border-slate-200 bg-surface px-3 text-sm">
           <option value="">Any status</option>
           <option value="ACTIVE">Active</option>
           <option value="SUSPENDED">Suspended</option>
@@ -72,7 +72,7 @@ export default async function AdminAccountsPage(props: PageProps<"/admin/account
       {users.length === 0 ? (
         <EmptyState title="No accounts found" description="Try a different search or filter." />
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-line bg-white shadow-card">
+        <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
           {users.map((user) => {
             const latest = user.subscriptions[0];
             const membership = latest ? membershipStatusMeta[latest.status === "ACTIVE" && latest.currentPeriodEnd && latest.currentPeriodEnd <= new Date() ? "EXPIRED" : latest.status] : null;

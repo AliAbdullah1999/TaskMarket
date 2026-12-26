@@ -7,6 +7,8 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { expireLapsedMemberships } from "@/lib/entitlements";
 import { formatDate, planLabels } from "@/lib/format";
+import { countOpenAbuseReports } from "@/lib/services/moderation";
+import { countOpenVerifications } from "@/lib/services/verification";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -20,6 +22,14 @@ const actionLabels: Record<string, string> = {
   JOB_REMOVED: "Removed job listing",
   MESSAGE_REMOVED: "Removed a reported message",
   MESSAGE_REPORT_DISMISSED: "Dismissed a message report",
+  VERIFICATION_REVIEW_STARTED: "Started a verification review",
+  VERIFICATION_APPROVED: "Approved a verification",
+  VERIFICATION_REJECTED: "Rejected a verification",
+  VERIFICATION_REVOKED: "Withdrew a verification",
+  VERIFICATION_DOCUMENT_VIEWED: "Opened a verification document",
+  ABUSE_REPORT_ASSIGNED: "Took a report for review",
+  ABUSE_REPORT_UPHELD: "Upheld a report",
+  ABUSE_REPORT_DISMISSED: "Dismissed a report",
 };
 
 export default async function AdminPage() {
@@ -27,6 +37,7 @@ export default async function AdminPage() {
   const now = new Date();
   await expireLapsedMemberships(prisma, now);
 
+  const [openVerifications, openReports] = await Promise.all([countOpenVerifications(), countOpenAbuseReports()]);
   const [pending, candidateCount, employerCount, pendingUnlocks, unlockedContacts, activeMemberships, auditLog] = await Promise.all([
     prisma.subscription.findMany({
       where: { status: "REQUESTED" },
@@ -54,7 +65,7 @@ export default async function AdminPage() {
   );
 
   return (
-    <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
       <PageHeader eyebrow="Operations" title="Admin console" description="Platform activity at a glance. Approve plan requests and contact unlocks only after confirming payment in your external payment channel." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <StatTile label="Workers" value={candidateCount.toLocaleString()} />
@@ -62,12 +73,14 @@ export default async function AdminPage() {
         <StatTile label="Contacts unlocked" value={unlockedContacts.toLocaleString()} hint="Service fees paid" />
         <StatTile label="Unlocks to review" value={pendingUnlocks.toLocaleString()} hint="Paid by bank transfer" />
         <StatTile label="Plan requests" value={pending.length.toLocaleString()} />
+        <StatTile label="Verifications to review" value={openVerifications.toLocaleString()} />
+        <StatTile label="Open reports" value={openReports.toLocaleString()} />
         <StatTile label="Active memberships" value={activeMemberships.toLocaleString()} />
       </div>
 
       <Card className="mt-8 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold tracking-tight text-slate-950">Membership requests</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-950">Membership requests</h2>
           <div className="flex items-center gap-3">
             <Badge tone={pending.length ? "amber" : "slate"}>{pending.length} awaiting review</Badge>
             <Link href="/admin/memberships" className="text-sm font-semibold text-brand hover:underline">History →</Link>
@@ -127,9 +140,11 @@ export default async function AdminPage() {
 
       <Card className="mt-8 p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold tracking-tight text-slate-950">Recent administrative actions</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-950">Recent administrative actions</h2>
           <div className="flex items-center gap-4">
             <Link href="/admin/unlocks" className="text-sm font-semibold text-brand hover:underline">Contact unlocks{pendingUnlocks ? ` (${pendingUnlocks})` : ""} →</Link>
+            <Link href="/admin/verifications" className="text-sm font-semibold text-brand hover:underline">Verifications{openVerifications ? ` (${openVerifications})` : ""} →</Link>
+            <Link href="/admin/account-reports" className="text-sm font-semibold text-brand hover:underline">Reports{openReports ? ` (${openReports})` : ""} →</Link>
             <Link href="/admin/accounts" className="text-sm font-semibold text-brand hover:underline">Manage accounts →</Link>
           </div>
         </div>

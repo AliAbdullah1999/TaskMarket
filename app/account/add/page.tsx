@@ -18,7 +18,7 @@ export default async function AddAccountPage() {
   const employer = role === "EMPLOYER";
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8 lg:py-14">
       <PageHeader
         eyebrow="Account"
         title={employer ? "Add an employer account" : "Add a worker account"}

@@ -3,14 +3,14 @@ import { Icon } from "@/components/ui";
 import { interviewModeLabels } from "@/lib/calendar";
 import { applicationStatusMeta, formatDate } from "@/lib/format";
 
-const sectionClass = "min-w-0 overflow-hidden rounded-xl border border-line bg-white shadow-card shadow-xs";
+const sectionClass = "min-w-0 overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-line/70";
 
 export function DashboardSection({ title, description, href, cta, children }: { title: string; description?: string; href?: string; cta?: string; children: React.ReactNode }) {
   return (
     <section className={sectionClass}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
         <div>
-          <h2 className="text-base font-bold text-slate-950">{title}</h2>
+          <h2 className="text-base font-semibold text-slate-950">{title}</h2>
           {description ? <p className="mt-0.5 text-sm text-slate-500">{description}</p> : null}
         </div>
         {href && cta ? <Link href={href} className="text-sm font-semibold text-brand hover:text-brand-strong">{cta} →</Link> : null}
@@ -28,11 +28,11 @@ export function AttentionList({ items, emptyText }: { items: AttentionItem[]; em
   return (
     <section aria-labelledby="attention-heading" className={sectionClass}>
       <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
-        <h2 id="attention-heading" className="text-base font-bold text-slate-950">Needs your attention</h2>
+        <h2 id="attention-heading" className="text-base font-semibold text-slate-950">Needs your attention</h2>
       </div>
       {waiting.length === 0 ? (
         <p className="flex items-center gap-2 px-5 py-5 text-sm text-slate-600 sm:px-6">
-          <Icon name="check" className="h-4 w-4 text-emerald-600" /> {emptyText}
+          <Icon name="check" className="h-4 w-4 text-brand" /> {emptyText}
         </p>
       ) : (
         <ul className="divide-y divide-slate-100">
@@ -40,7 +40,7 @@ export function AttentionList({ items, emptyText }: { items: AttentionItem[]; em
             <li key={item.key}>
               <Link href={item.href} className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-muted sm:px-6">
                 <span
-                  className={`flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm font-bold tabular-nums ${item.tone === "urgent" ? "bg-rose-100 text-rose-800" : "bg-brand-soft text-brand-ink"}`}
+                  className={`flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm font-semibold tabular-nums ${item.tone === "urgent" ? "bg-rose-100 text-rose-800" : "bg-brand-soft text-brand-ink"}`}
                 >
                   {item.count}
                 </span>
@@ -73,7 +73,7 @@ export function PipelineBars({ counts, order, hrefFor, labelFor }: { counts: Rec
           <>
             <span className="w-28 shrink-0 text-sm text-slate-700">{label}</span>
             <span className="flex h-3.5 min-w-0 flex-1 items-center" aria-hidden="true">
-              {count ? <span className="h-full rounded-r-[4px] bg-emerald-600" style={{ width: `${Math.max(1.5, (count / max) * 100)}%` }} /> : <span className="h-full w-px bg-slate-300" />}
+              {count ? <span className="h-full rounded-r-[4px] bg-brand" style={{ width: `${Math.max(1.5, (count / max) * 100)}%` }} /> : <span className="h-full w-px bg-slate-300" />}
             </span>
             <span className="w-10 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-900">{count}</span>
           </>
@@ -102,7 +102,7 @@ export function DailyColumns({ days, unit }: { days: { date: Date; count: number
         {days.map((day) => (
           <div key={day.date.toISOString()} title={`${formatDate(day.date)}: ${day.count} ${day.count === 1 ? unit.replace(/s$/, "") : unit}`} className="group relative flex h-full flex-1 items-end justify-center">
             {day.count && day === peak ? <span className="absolute text-[11px] font-semibold tabular-nums text-slate-700" style={{ bottom: `calc(${(day.count / max) * 88}% + 2px)` }}>{day.count}</span> : null}
-            <span className={`w-full max-w-6 rounded-t-[4px] ${day.count ? "bg-emerald-600 group-hover:bg-emerald-700" : "bg-transparent"}`} style={{ height: day.count ? `${Math.max(3, (day.count / max) * 88)}%` : "0" }} />
+            <span className={`w-full max-w-6 rounded-t-[4px] ${day.count ? "bg-brand group-hover:bg-brand-strong" : "bg-transparent"}`} style={{ height: day.count ? `${Math.max(3, (day.count / max) * 88)}%` : "0" }} />
           </div>
         ))}
       </div>
@@ -154,14 +154,14 @@ export function ProgressChecklist({ steps, done }: { steps: { label: string; don
     <div>
       <div className="flex items-center gap-3">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-sunken" role="img" aria-label={`${done} of ${steps.length} steps complete`}>
-          <div className="h-full rounded-full bg-emerald-600" style={{ width: `${(done / steps.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-brand" style={{ width: `${(done / steps.length) * 100}%` }} />
         </div>
         <span className="text-sm font-semibold tabular-nums text-slate-900">{done}/{steps.length}</span>
       </div>
-      <ul className="mt-3 space-y-1.5 text-sm">
+      <ul className="mt-4 space-y-2.5 text-sm">
         {steps.map((step) => (
           <li key={step.label} className={`flex items-center gap-2 ${step.done ? "text-slate-500" : "font-medium text-slate-900"}`}>
-            {step.done ? <Icon name="check" className="h-4 w-4 text-emerald-600" /> : <span aria-hidden="true" className="ml-0.5 mr-0.5 h-3 w-3 rounded-full border-2 border-slate-300" />}
+            {step.done ? <Icon name="check" className="h-4 w-4 text-brand" /> : <span aria-hidden="true" className="ml-0.5 mr-0.5 h-3 w-3 rounded-full border-2 border-slate-300" />}
             <span>{step.label}</span>
             <span className="sr-only">{step.done ? "(done)" : "(missing)"}</span>
           </li>

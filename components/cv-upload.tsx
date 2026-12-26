@@ -28,7 +28,7 @@ export function CvUpload({ cv }: { cv: { fileName: string; size: string; uploade
             <p className="mt-0.5 text-xs text-slate-500">{cv.size} · uploaded {cv.uploaded}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <a href="/profile/cv" className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Download</a>
+            <a href="/profile/cv" className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 bg-surface px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Download</a>
             <button
               type="button"
               disabled={busy}
@@ -38,7 +38,7 @@ export function CvUpload({ cv }: { cv: { fileName: string; size: string; uploade
                 setLast("remove");
                 startTransition(() => remove());
               }}
-              className="inline-flex min-h-10 items-center rounded-lg border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex min-h-10 items-center rounded-lg border border-rose-200 bg-surface px-4 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-wait disabled:opacity-60"
             >
               {removing ? "Removing…" : "Remove"}
             </button>

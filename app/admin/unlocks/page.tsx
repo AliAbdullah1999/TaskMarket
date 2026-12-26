@@ -13,7 +13,7 @@ export default async function AdminUnlocksPage() {
   const [requests, replacements] = await Promise.all([listPendingUnlockRequests(), listRecentReplacements()]);
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 lg:py-14">
       <PageHeader eyebrow="Operations" title="Contact unlock payments" description="Employers who chose to pay the service fee by transfer. Confirm only after the money has arrived in your account; the worker's contact details are shown to the employer immediately." />
       {requests.length ? (
         <Card className="p-5 sm:p-7">
@@ -62,7 +62,7 @@ export default async function AdminUnlocksPage() {
       )}
 
       <Card className="mt-8 p-5 sm:p-7">
-        <h2 className="text-lg font-bold tracking-tight text-slate-950">Free replacements used</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-950">Free replacements used</h2>
         <p className="mt-1 text-sm text-slate-500">Each paid salaried hiring allows two replacements at no charge. The employer&apos;s reason is recorded so misuse can be spotted.</p>
         {replacements.length ? (
           <ul className="mt-4 divide-y divide-slate-100 text-sm">

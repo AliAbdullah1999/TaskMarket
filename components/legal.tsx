@@ -6,7 +6,7 @@ export function LegalPage({ title, intro, children }: { title: string; intro: st
   return (
     <main className="mx-auto max-w-3xl px-5 py-12 sm:px-6 sm:py-16">
       <p className="text-xs font-semibold uppercase tracking-wider text-brand">Legal</p>
-      <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">{title}</h1>
+      <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">{title}</h1>
       <p className="mt-2 text-sm text-slate-500">Last updated: {LEGAL_LAST_UPDATED}</p>
       <p className="mt-6 text-base leading-7 text-slate-700">{intro}</p>
       <div className="mt-10 space-y-10">{children}</div>
@@ -22,7 +22,7 @@ export function LegalPage({ title, intro, children }: { title: string; intro: st
 export function LegalSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-24">
-      <h2 className="text-xl font-bold tracking-tight text-slate-950">{title}</h2>
+      <h2 className="text-xl font-semibold tracking-tight text-slate-950">{title}</h2>
       <div className="mt-3 space-y-3 text-[15px] leading-7 text-slate-700 [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1.5">{children}</div>
     </section>
   );

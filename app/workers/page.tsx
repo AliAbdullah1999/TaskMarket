@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckList, FeatureGrid, MarketingHero, MarketingSection, PHOTOS, PhotoFrame, PrimaryLink, SecondaryLink, type Feature } from "@/components/marketing";
-import { Notice } from "@/components/ui";
+import { CheckList, FeatureGrid, MarketingHero, MarketingSection, PHOTOS, PhotoFrame, PrimaryLink, SecondaryLink, cardClass, h2Class, sectionPad, type Feature } from "@/components/marketing";
+import { Icon } from "@/components/ui";
 import { APP_NAME } from "@/lib/constants";
 
 export const metadata: Metadata = {
@@ -25,9 +25,10 @@ export default function WorkersPage() {
         eyebrow="For workers"
         title="Let employers find you for what you can do."
         intro="Register once, describe your skills and experience, and employers looking for those skills can find you. It is free, and your contact details stay private until an employer chooses you."
-        image={PHOTOS.welder}
+        image={PHOTOS.electrician}
+        note="Free for workers, always. You decide who you work for."
       >
-        <PrimaryLink href="/signup?role=CANDIDATE">Register as a worker</PrimaryLink>
+        <PrimaryLink href="/signup/worker">Register as a worker</PrimaryLink>
         <SecondaryLink href="/how-it-works#workers">See the steps</SecondaryLink>
       </MarketingHero>
 
@@ -35,12 +36,12 @@ export default function WorkersPage() {
         <FeatureGrid items={benefits} />
       </MarketingSection>
 
-      <section className="border-y border-line bg-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 sm:px-6 lg:grid-cols-2">
+      <section className="bg-surface-sunken">
+        <div className={`${sectionPad} grid items-center gap-12 lg:grid-cols-2`}>
           <div>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-950">A profile that gets found</h2>
-            <p className="mt-2 leading-7 text-slate-600">Employers search by skill, so the words on your profile are what bring them to you.</p>
-            <div className="mt-5">
+            <h2 className={h2Class}>A profile that gets found</h2>
+            <p className="mt-4 text-lg leading-[1.6] text-slate-600">Employers search by skill, so the words on your profile are what bring them to you.</p>
+            <div className="mt-8">
               <CheckList
                 items={[
                   "Write your trade clearly, the way an employer would search for it",
@@ -52,28 +53,34 @@ export default function WorkersPage() {
               />
             </div>
           </div>
-          <PhotoFrame photo={PHOTOS.handshake} className="aspect-[16/10] rounded-2xl" />
+          <PhotoFrame photo={PHOTOS.handshake} className="aspect-[16/11] rounded-2xl shadow-card" />
         </div>
       </section>
 
       <MarketingSection title="Stay safe" intro="A few rules that protect you when an employer gets in touch.">
-        <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
-        <div className="space-y-4">
-          <Notice tone="warning" title="Never pay for a job">
-            {APP_NAME} is free for workers. No genuine employer will ask you for money for a job, an interview, a uniform, a registration or an introduction. If anyone does, do not pay, and <Link href="/contact" className="font-semibold underline">report it to us</Link>.
-          </Notice>
-          <CheckList
-            items={[
-              "Ask the employer who they are and what the work is before you agree to meet",
-              "Agree the wage, the hours and how you will be paid before you start",
-              "Do not write your phone number or email in your summary or skills. We hide them there",
-              "We do not check employers or the work they offer, so use your own judgement",
-            ]}
-          />
+        <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
+          <div className="space-y-6">
+            <div className="rounded-2xl bg-ink p-7 text-white shadow-raised sm:p-9">
+              <p className="inline-flex items-center gap-2.5 text-sm font-semibold text-gold"><Icon name="lock" className="h-5 w-5" />The one rule that matters most</p>
+              <h3 className="mt-4 text-2xl font-semibold tracking-tight">Never pay for a job</h3>
+              <p className="mt-3 leading-[1.6] text-white/80">
+                {APP_NAME} is free for workers. No genuine employer will ask you for money for a job, an interview, a uniform, a registration or an introduction. If anyone does, do not pay, and <Link href="/contact" className="font-semibold text-white underline">report it to us</Link>.
+              </p>
+            </div>
+            <div className={`${cardClass} p-7 sm:p-9`}>
+              <CheckList
+                items={[
+                  "Ask the employer who they are and what the work is before you agree to meet",
+                  "Agree the wage, the hours and how you will be paid before you start",
+                  "Do not write your phone number or email in your summary or skills. We hide them there",
+                  "We do not check employers or the work they offer, so use your own judgement",
+                ]}
+              />
+            </div>
+          </div>
+          <PhotoFrame photo={PHOTOS.phone} className="aspect-[4/3] rounded-2xl shadow-card" sizes="(min-width: 1024px) 416px, 100vw" />
         </div>
-        <PhotoFrame photo={PHOTOS.phone} sizes="(min-width: 1024px) 416px, 100vw" />
-        </div>
-        <p className="mt-6 text-sm text-slate-600">
+        <p className="mt-12 border-t border-line pt-6 text-sm text-slate-600">
           More answers are in the <Link href="/faq#workers" className="font-semibold text-brand hover:underline">worker questions</Link>. How we handle your information is in the <Link href="/privacy" className="font-semibold text-brand hover:underline">Privacy Policy</Link>.
         </p>
       </MarketingSection>

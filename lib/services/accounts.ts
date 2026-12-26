@@ -15,6 +15,8 @@ import { assertPlainName, assertSingleLine } from "../text";
 import { isUniqueViolation } from "../transactions";
 import type { Actor } from "./jobs";
 import { accountIdsSharingPassword, isLinkRole, linkRoleLabels } from "./linked-accounts";
+import { refreshCompleteness } from "./freshness";
+import { expireMobileVerification } from "./verification";
 
 export const PHONE_PATTERN = /^(\+92|0)3\d{9}$/;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -195,7 +197,13 @@ export async function updateAccountDetails(actor: Actor | null, input: { fullNam
   if (!(CITIES as readonly string[]).includes(city)) fail("Choose your city.");
   if (actor.userType === "CANDIDATE" && !phone) fail("Enter your mobile number. Employers who select you will use it to contact you.");
   if (phone && !PHONE_PATTERN.test(phone)) fail("Enter a Pakistani mobile number like 03001234567.");
+  const before = await prisma.user.findUnique({ where: { id: actor.id }, select: { phone: true } });
   await prisma.user.update({ where: { id: actor.id }, data: { fullName, city, phone: phone || null } });
+  if (actor.userType === "CANDIDATE") {
+    // A check of the old number says nothing about the new one.
+    if ((before?.phone ?? null) !== (phone || null)) await expireMobileVerification(actor.id);
+    await refreshCompleteness(actor.id);
+  }
 }
 
 /**
@@ -243,13 +251,43 @@ export async function exportAccountData(actor: Actor | null) {
       createdAt: true,
       termsAcceptedAt: true,
       emailVerifiedAt: true,
-      candidateProfile: { select: { headline: true, summary: true, skills: true, experienceYears: true, isPublic: true, updatedAt: true } },
+      candidateProfile: {
+        select: {
+          headline: true, summary: true, skills: true, experienceYears: true, isPublic: true, updatedAt: true,
+          availability: true, availableFrom: true, availabilityExpiresAt: true, urgentAvailable: true,
+          preferredHours: true, preferredShifts: true, preferredCities: true, maxTravelKm: true, willingToRelocate: true,
+          expectedDailyWage: true, expectedHourlyRate: true, minimumTaskCharge: true, expectedMonthlySalary: true,
+          employmentStatus: true, noticePeriodDays: true, preferredEmploymentType: true,
+          education: true, languages: true, certifications: true, completeness: true, lastConfirmedAt: true,
+        },
+      },
       // The CV file itself is downloaded from the profile page; the export lists what is stored.
       candidateCv: { select: { fileName: true, sizeBytes: true, updatedAt: true } },
       jobAlerts: { orderBy: { createdAt: "asc" }, select: { keyword: true, category: true, city: true, createdAt: true } },
       // Like the CV, the files themselves are downloaded from the profile page.
-      candidateDocuments: { orderBy: { createdAt: "asc" }, select: { label: true, fileName: true, sizeBytes: true, createdAt: true } },
-      employerProfile: { select: { companyName: true, website: true, industry: true, description: true, updatedAt: true } },
+      candidateDocuments: { orderBy: { createdAt: "asc" }, select: { label: true, description: true, category: true, trade: true, visibility: true, fileName: true, sizeBytes: true, createdAt: true } },
+      // What was asked to be verified and what was decided. The uploaded identity documents and the
+      // CNIC number are deleted after review (see the retention policy) and are not repeated here.
+      verificationRequests: {
+        orderBy: { createdAt: "asc" },
+        select: { kind: true, status: true, statement: true, businessName: true, registrationNumber: true, representativeName: true, representativeRole: true, contactPhone: true, reviewNote: true, reviewedAt: true, expiresAt: true, createdAt: true },
+      },
+      // An employer's own records about workers. Empty for worker accounts: what an employer
+      // saved or wrote about a worker is never part of the worker's export.
+      candidateFolders: { orderBy: { createdAt: "asc" }, select: { name: true, createdAt: true } },
+      savedCandidates: {
+        orderBy: { createdAt: "asc" },
+        select: { createdAt: true, folder: { select: { name: true } }, candidate: { select: { candidateProfile: { select: { headline: true } } } } },
+      },
+      employerNotes: {
+        orderBy: { createdAt: "asc" },
+        select: { body: true, createdAt: true, candidate: { select: { candidateProfile: { select: { headline: true } } } } },
+      },
+      savedSearches: { orderBy: { createdAt: "asc" }, select: { name: true, query: true, frequency: true, emailEnabled: true, createdAt: true } },
+      notifications: { orderBy: { createdAt: "desc" }, take: 200, select: { kind: true, title: true, body: true, readAt: true, createdAt: true } },
+      // Reports this account filed. Reports about this account are administrators' records.
+      abuseReportsFiled: { orderBy: { createdAt: "desc" }, select: { category: true, details: true, status: true, createdAt: true } },
+      employerProfile: { select: { companyName: true, website: true, industry: true, description: true, employerKind: true, verified: true, updatedAt: true } },
       applications: {
         orderBy: { createdAt: "desc" },
         select: {

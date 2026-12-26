@@ -22,9 +22,9 @@ export default function ContactPage() {
       <MarketingHero eyebrow="Contact" title="Get in touch." intro={`Write to the ${APP_NAME} team with a question, a payment query or a report. Many answers are already in the FAQ.`} image={PHOTOS.phone} />
 
       <section className="mx-auto max-w-7xl px-5 pt-16 sm:px-6">
-        <div className="rounded-3xl border border-line bg-white p-6 shadow-card sm:p-10">
+        <div className="rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-10">
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-soft-strong text-brand"><Icon name="mail" className="h-6 w-6" /></span>
-          <h2 className="mt-4 text-2xl font-bold tracking-tight text-slate-950">Email us</h2>
+          <h2 className="mt-4 text-2xl font-semibold tracking-tight text-slate-950">Email us</h2>
           {SUPPORT_EMAIL ? (
             <>
               <p className="mt-2 max-w-2xl leading-7 text-slate-700">

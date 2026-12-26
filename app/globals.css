@@ -1,32 +1,53 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Every colour used by pages and components comes from here or from
- * Tailwind's slate scale (text and neutral borders) and the status colours
- * (emerald, amber, rose, sky) used by badges and notices.
+ * Design tokens. Every colour used by pages and components comes from here: the brand
+ * green, the warm stone surfaces, the gold accent, and the `slate` scale, which is
+ * redefined below as warm charcoal neutrals so text and borders match the stone
+ * background. Status colours (emerald, amber, rose, sky) are Tailwind's own and are
+ * used only by badges and notices.
  */
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "Courier New", monospace;
 
-  /* Page and surfaces */
-  --color-background: #f6f7f5;
-  --color-foreground: #14231c;
-  --color-surface-muted: #f7f8f6;
-  --color-surface-sunken: #f0f2ee;
-  --color-line: #e3e6e1;
-  --color-ink: #10241d;
+  /* Page and surfaces: warm stone, never pure white */
+  --color-background: #f6f3ee;
+  --color-surface: #fffcf8;
+  --color-surface-muted: #faf7f2;
+  --color-surface-sunken: #efeae2;
+  --color-line: #e8e2d9;
+  --color-ink: #132a24;
 
-  /* Brand green: buttons, links, active states */
-  --color-brand: #15803d;
-  --color-brand-strong: #166534;
-  --color-brand-ink: #14532d;
-  --color-brand-soft: #e9f6ed;
-  --color-brand-soft-strong: #d2edda;
+  /* Brand: deep bottle green for buttons, links and active states */
+  --color-brand: #1a3c34;
+  --color-brand-strong: #14302a;
+  --color-brand-ink: #14302a;
+  --color-brand-soft: #e8eeea;
+  --color-brand-soft-strong: #d5e1da;
 
-  /* Depth: one quiet shadow for cards, one for menus that float above the page */
-  --shadow-card: 0 1px 2px rgb(16 36 29 / 0.05);
-  --shadow-menu: 0 12px 32px -8px rgb(16 36 29 / 0.18), 0 2px 6px rgb(16 36 29 / 0.06);
+  /* Accent: muted warm gold. Only for the recommended plan and key numbers. */
+  --color-gold: #b8976a;
+  --color-gold-soft: #f4ecdf;
+  --color-gold-ink: #7a5f37;
+
+  /* Neutrals: charcoal text (#1c1c1c), secondary text (#5c5c5c), warm grey borders */
+  --color-slate-50: #faf7f2;
+  --color-slate-100: #f1ece4;
+  --color-slate-200: #e8e2d9;
+  --color-slate-300: #d9d1c5;
+  --color-slate-400: #a09a90;
+  --color-slate-500: #736e67;
+  --color-slate-600: #5c5c5c;
+  --color-slate-700: #434240;
+  --color-slate-800: #2e2d2b;
+  --color-slate-900: #1c1c1c;
+  --color-slate-950: #1c1c1c;
+
+  /* Depth: one soft shadow for cards, one for menus and raised panels */
+  --shadow-card: 0 4px 24px rgb(0 0 0 / 0.04);
+  --shadow-raised: 0 18px 48px -18px rgb(19 42 36 / 0.22), 0 4px 24px rgb(0 0 0 / 0.04);
+  --shadow-menu: 0 12px 32px -8px rgb(19 42 36 / 0.18), 0 2px 6px rgb(19 42 36 / 0.06);
 }
 
 html {
@@ -39,6 +60,7 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-sans);
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

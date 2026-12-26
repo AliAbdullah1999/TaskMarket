@@ -4,6 +4,11 @@ import { expireLapsedMemberships } from "../entitlements";
 import { notifyRenewalDue } from "../notifications";
 import { purgeExpiredRateLimits } from "../rate-limit";
 import { addDays } from "../time";
+import { expireAvailability } from "./availability";
+import { sendReconfirmReminders } from "./freshness";
+import { purgeOldNotifications } from "./inbox";
+import { sendSavedSearchDigests } from "./saved-searches";
+import { expireVerifications, purgeVerificationDocuments } from "./verification";
 import { reconcilePayments } from "./payments";
 import { purgeExpiredTokens } from "./recovery";
 
@@ -48,7 +53,28 @@ export async function runDailyMaintenance(now = new Date()) {
     renewalReminders += 1;
   }
   const { confirmedPayments } = await reconcilePayments(now);
-  // Workers receive no emails beyond confirming their address: job alerts, application and
-  // interview emails belonged to the job board and are no longer sent.
-  return { expiredMemberships, purgedTokens, renewalReminders, confirmedPayments };
+  // Worker discovery: stated availability and verifications lapse by date (reads already go
+  // by date, this only tidies the stored value), identity documents are deleted once their
+  // retention period is over, workers are asked to confirm old profiles, and employers get
+  // their saved-search digests. One failing step must not stop the others.
+  const step = async <T,>(name: string, run: () => Promise<T>, fallback: T) => {
+    try {
+      return await run();
+    } catch (error) {
+      console.error(`[maintenance] ${name} failed`, error);
+      return fallback;
+    }
+  };
+  const expiredAvailability = await step("availability", () => expireAvailability(now), { expired: 0, started: 0 });
+  const expiredVerifications = await step("verification expiry", () => expireVerifications(now), 0);
+  const purgedVerificationFiles = await step("verification retention", () => purgeVerificationDocuments(now), 0);
+  const reconfirmReminders = await step("reconfirm reminders", () => sendReconfirmReminders(now), 0);
+  const savedSearchNotices = await step("saved searches", () => sendSavedSearchDigests(now), 0);
+  const purgedNotifications = await step("notifications", () => purgeOldNotifications(now), 0);
+  // Workers receive no job-board emails: job alerts, application and interview emails are no
+  // longer sent. The one reminder they get asks them to confirm an old profile (WORKER_REMINDER_EMAILS=off stops it).
+  return {
+    expiredMemberships, purgedTokens, renewalReminders, confirmedPayments,
+    expiredAvailability, expiredVerifications, purgedVerificationFiles, reconfirmReminders, savedSearchNotices, purgedNotifications,
+  };
 }

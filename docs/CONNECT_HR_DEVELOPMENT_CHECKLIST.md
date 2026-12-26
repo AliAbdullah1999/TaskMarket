@@ -33,7 +33,7 @@ How each item was verified:
 | 19 | Private profiles stay private (search and direct URL) | ✅ | IT, E2E |
 | 20 | Membership requests (conflicts prevented, optional reference, cancel) | ✅ | IT, E2E |
 | 21 | Admin membership approval and rejection | ✅ | IT, E2E |
-| 22 | Membership expiry (30 days, benefits removed, marked EXPIRED) | ✅ | IT, E2E |
+| 22 | Membership expiry (365 days, benefits removed, marked EXPIRED) | ✅ | IT, E2E |
 | 23 | Admin account management (suspend, reactivate, inspect) | ✅ | IT, E2E |
 | 24 | Server-side authorisation enforced | ✅ | IT, E2E |
 | 25 | Database relationships consistent; migrations apply cleanly | ✅ | `migrate deploy` on the test DB on every run, plus the dev DB (row counts unchanged) |
@@ -121,3 +121,22 @@ How each item was verified:
 - [x] Legacy routes, actions and endpoints isolated
 - [x] Environment documented (`.env.example`, deployment guide)
 - [x] Limitations documented in the implementation report
+
+### Phase 12: Trust and discovery (26 December 2026)
+
+Details in [CONNECT_HR_PHASE1_TRUST_AND_DISCOVERY.md](CONNECT_HR_PHASE1_TRUST_AND_DISCOVERY.md).
+
+- [x] Worker verification: identity, mobile, skill, experience (manual review, audited)
+- [x] Employer verification (individual or registered business)
+- [x] Advanced worker search: availability, verification, pay, education, language, activity and more
+- [x] Saved workers, folders and private notes
+- [x] Saved searches with in-app and email notifications
+- [x] Worker availability with automatic expiry
+- [x] Profile freshness, reconfirmation and completeness
+- [x] Compare up to five workers
+- [x] Worker portfolio with per-item visibility
+- [x] Reports about accounts with administrator review
+- [ ] SMS/OTP provider for mobile verification (needs a provider account)
+- [ ] Automated identity verification provider (needs a contract and legal review)
+- [ ] Privacy policy and terms updated for identity documents
+- [ ] Migration applied to the development and production databases

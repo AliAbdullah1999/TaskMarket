@@ -34,12 +34,12 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
   });
 
   return (
-    <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
       <Link href="/admin" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand">← Admin console</Link>
       <PageHeader eyebrow="Operations" title="Membership history" description={`${total.toLocaleString()} membership records.`} />
       <form className="mb-6 flex flex-wrap gap-2">
-        <input name="q" defaultValue={q} placeholder="Member name or email" aria-label="Search members" className="min-h-11 flex-1 rounded-lg border border-slate-200 bg-white px-4 text-sm sm:max-w-xs" />
-        <select name="status" defaultValue={status} aria-label="Status" className="min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm">
+        <input name="q" defaultValue={q} placeholder="Member name or email" aria-label="Search members" className="min-h-11 flex-1 rounded-lg border border-slate-200 bg-surface px-4 text-sm sm:max-w-xs" />
+        <select name="status" defaultValue={status} aria-label="Status" className="min-h-11 rounded-lg border border-slate-200 bg-surface px-3 text-sm">
           <option value="">All statuses</option>
           {STATUSES.map((value) => <option key={value} value={value}>{membershipStatusMeta[value].label}</option>)}
         </select>
@@ -48,7 +48,7 @@ export default async function AdminMembershipsPage(props: PageProps<"/admin/memb
       {rows.length === 0 ? (
         <EmptyState title="No membership records" description="Try a different filter." />
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-card">
+        <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
           <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
               <tr>

@@ -19,11 +19,11 @@ export default async function AccountPage(props: PageProps<"/account">) {
   const twoStepNotice = typeof params["two-step"] === "string" ? params["two-step"] : undefined;
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-5 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-4xl px-5 py-10 sm:px-8 lg:py-14">
       <PageHeader eyebrow="Account" title="Account settings" description="Your sign-in and contact details. Your email and phone number are never shown in public listings or candidate search." />
       <div className="space-y-6">
         <Card>
-          <h2 className="text-lg font-bold text-slate-950">Personal details</h2>
+          <h2 className="text-lg font-semibold text-slate-950">Personal details</h2>
           <ActionForm action={updateAccount} className="mt-5 space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Full name">
@@ -47,7 +47,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
         </Card>
 
         <Card>
-          <h2 className="text-lg font-bold text-slate-950">Change password</h2>
+          <h2 className="text-lg font-semibold text-slate-950">Change password</h2>
           <ActionForm action={updatePassword} className="mt-5 space-y-5" resetOnSuccess>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Current password">
@@ -67,7 +67,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
         <TwoStepSettings state={twoStep} required={user.userType === "ADMIN" && adminTwoFactorRequired()} notice={twoStepNotice} />
 
         <Card>
-          <h2 className="text-lg font-bold text-slate-950">Security</h2>
+          <h2 className="text-lg font-semibold text-slate-950">Security</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">Signed in on a shared or lost device? Sign out everywhere to end every session, including this one. Changing your password also signs out all other devices.</p>
           <ActionForm action={signOutAllDevices} className="mt-4">
             <ConfirmSubmitButton title="Sign out of all devices?" message="You will be signed out here and on every other device, and will need to log in again." confirmLabel="Sign out everywhere" variant="primary">
@@ -77,7 +77,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
         </Card>
 
         <Card>
-          <h2 className="text-lg font-bold text-slate-950">Your data</h2>
+          <h2 className="text-lg font-semibold text-slate-950">Your data</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">
             Download a copy of everything we hold about you: account details, profile, applications, invitations, job listings and membership records. See our{" "}
             <Link href="/privacy" className="font-semibold text-brand hover:underline">Privacy Policy</Link> and{" "}
@@ -88,7 +88,7 @@ export default async function AccountPage(props: PageProps<"/account">) {
 
         {user.userType !== "ADMIN" ? (
           <Card className="border-rose-200">
-            <h2 className="text-lg font-bold text-rose-900">Delete account</h2>
+            <h2 className="text-lg font-semibold text-rose-900">Delete account</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               This permanently deletes your account{user.userType === "EMPLOYER" ? ", company profile, job listings and the applications received for them" : ", career profile and applications"}. It cannot be undone.
             </p>

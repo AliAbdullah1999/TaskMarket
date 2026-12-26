@@ -3,9 +3,9 @@ export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Connect HR";
 /** Yearly plan prices in PKR. */
 export const PLAN_PRICES = {
   CANDIDATE_PRO: 1499,
-  EMPLOYER_BASIC: 5000,
-  EMPLOYER_GROWTH: 15000,
-  EMPLOYER_BUSINESS: 35000,
+  EMPLOYER_BASIC: 1500,
+  EMPLOYER_GROWTH: 5000,
+  EMPLOYER_BUSINESS: 10000,
 } as const;
 
 /** Standard service fee in PKR an employer pays to see one worker's contact details, by the worker's category. */
@@ -165,6 +165,68 @@ export const TRADE_EXAMPLES = [
   "Salesperson",
   "Supervisor",
 ] as const;
+
+/** Languages a worker can list. A fixed list, so the search can match them exactly. */
+export const LANGUAGES = ["Urdu", "English", "Punjabi", "Sindhi", "Pashto", "Balochi", "Saraiki", "Hindko", "Kashmiri", "Arabic"] as const;
+
+export const SHIFTS = ["DAY", "EVENING", "NIGHT", "FLEXIBLE"] as const;
+export const shiftLabels: Record<(typeof SHIFTS)[number], string> = { DAY: "Day", EVENING: "Evening", NIGHT: "Night", FLEXIBLE: "Flexible" };
+
+export const AVAILABILITY_OPTIONS = ["AVAILABLE_NOW", "AVAILABLE_TOMORROW", "AVAILABLE_THIS_WEEK", "AVAILABLE_FROM_DATE", "CURRENTLY_WORKING", "NOT_AVAILABLE"] as const;
+export type AvailabilityKey = (typeof AVAILABILITY_OPTIONS)[number];
+export const availabilityLabels: Record<AvailabilityKey, string> = {
+  AVAILABLE_NOW: "Available now",
+  AVAILABLE_TOMORROW: "Available tomorrow",
+  AVAILABLE_THIS_WEEK: "Available this week",
+  AVAILABLE_FROM_DATE: "Available from a date",
+  CURRENTLY_WORKING: "Currently working",
+  NOT_AVAILABLE: "Not available",
+};
+/** The states in which a worker can start soon. Used by the "available" search filter and by saved-search alerts. */
+export const AVAILABLE_SOON: readonly AvailabilityKey[] = ["AVAILABLE_NOW", "AVAILABLE_TOMORROW", "AVAILABLE_THIS_WEEK"];
+/** A stated availability stops counting after this many days unless the worker sets a shorter time. */
+export const AVAILABILITY_DEFAULT_DAYS = 14;
+export const AVAILABILITY_MAX_DAYS = 60;
+
+/** Lowest to highest; the order is what "at least" filters compare. */
+export const EDUCATION_LEVELS = ["NONE", "PRIMARY", "MIDDLE", "MATRIC", "INTERMEDIATE", "DIPLOMA", "BACHELORS", "MASTERS", "DOCTORATE"] as const;
+export type EducationKey = (typeof EDUCATION_LEVELS)[number];
+export const educationLabels: Record<EducationKey, string> = {
+  NONE: "No formal education",
+  PRIMARY: "Primary (class 5)",
+  MIDDLE: "Middle (class 8)",
+  MATRIC: "Matric",
+  INTERMEDIATE: "Intermediate",
+  DIPLOMA: "Diploma or DAE",
+  BACHELORS: "Bachelor's",
+  MASTERS: "Master's",
+  DOCTORATE: "Doctorate",
+};
+
+export const EMPLOYMENT_STATUSES = ["UNEMPLOYED", "EMPLOYED", "SELF_EMPLOYED", "STUDENT"] as const;
+export const employmentStatusLabels: Record<(typeof EMPLOYMENT_STATUSES)[number], string> = { UNEMPLOYED: "Not working now", EMPLOYED: "Employed", SELF_EMPLOYED: "Self-employed", STUDENT: "Student" };
+export const EMPLOYMENT_TYPES = ["FULL_TIME", "PART_TIME", "CONTRACT", "INTERNSHIP", "TEMPORARY"] as const;
+
+function daysFromEnv(name: string, fallback: number, min: number, max: number) {
+  const value = Number(process.env[name]);
+  return Number.isInteger(value) && value >= min && value <= max ? value : fallback;
+}
+
+/**
+ * A profile needs the worker's confirmation after this many days without a save or a
+ * confirmation. Set PROFILE_RECONFIRM_DAYS between 30 and 90; other values are ignored.
+ */
+export function reconfirmDays() {
+  return daysFromEnv("PROFILE_RECONFIRM_DAYS", 60, 30, 90);
+}
+
+/** Uploaded verification files and the CNIC number are deleted this many days after the decision. */
+export function verificationRetentionDays() {
+  return daysFromEnv("VERIFICATION_RETENTION_DAYS", 30, 1, 365);
+}
+
+/** How long a skill or experience verification counts before it must be renewed. */
+export const SKILL_VERIFICATION_DAYS = 730;
 
 export const TIME_ZONE = "Asia/Karachi";
 

@@ -25,15 +25,15 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
         </Link>
         <PrintButton className={buttonClass.secondary}>Print or save as PDF</PrintButton>
       </div>
-      <article data-receipt={receipt.number} className="rounded-xl border border-line bg-white shadow-card p-6 shadow-xs sm:p-10 print:rounded-none print:border-0 print:shadow-none">
+      <article data-receipt={receipt.number} className="rounded-xl border border-line bg-surface shadow-card p-6 shadow-xs sm:p-10 print:rounded-none print:border-0 print:shadow-none">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-line pb-6">
           <div>
-            <p className="text-xl font-bold tracking-tight text-slate-950">{APP_NAME}</p>
+            <p className="text-xl font-semibold tracking-tight text-slate-950">{APP_NAME}</p>
             {LEGAL_ENTITY !== APP_NAME ? <p className="mt-1 text-sm text-slate-600">{LEGAL_ENTITY}</p> : null}
             {SUPPORT_EMAIL ? <p className="mt-1 text-sm text-slate-600">{SUPPORT_EMAIL}</p> : null}
           </div>
           <div className="text-right">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-950">Receipt</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-950">Receipt</h1>
             <p className="mt-1 text-sm font-semibold text-slate-800">{receipt.number}</p>
             <p className="mt-1 text-sm text-slate-600">Paid {formatDate(receipt.paidAt)}</p>
           </div>
@@ -76,8 +76,8 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
           </tbody>
           <tfoot>
             <tr className="border-t border-line">
-              <th scope="row" className="pt-4 text-left text-base font-bold text-slate-950">Total paid</th>
-              <td className="pt-4 text-right text-base font-bold tabular-nums text-slate-950">{formatPKR(receipt.amount)}</td>
+              <th scope="row" className="pt-4 text-left text-base font-semibold text-slate-950">Total paid</th>
+              <td className="pt-4 text-right text-base font-semibold tabular-nums text-slate-950">{formatPKR(receipt.amount)}</td>
             </tr>
           </tfoot>
         </table>

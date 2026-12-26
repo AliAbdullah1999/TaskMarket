@@ -37,7 +37,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
         </SubmitButton>
       </ActionForm>
 
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-8 border-t border-line pt-6 text-sm text-slate-600">
         New here?{" "}
         <Link href="/signup" className="font-semibold text-brand hover:underline">Create an account</Link>
       </p>

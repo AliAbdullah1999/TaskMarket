@@ -15,12 +15,12 @@ export default async function ResetPasswordPage(props: PageProps<"/reset-passwor
 
   return (
     <main className="mx-auto max-w-md px-5 py-14 sm:px-6 sm:py-20">
-      <p className="text-xs font-semibold uppercase tracking-wider text-brand">Account help</p>
-      <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950">Choose a new password</h1>
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">Account help</p>
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Choose a new password</h1>
       {valid ? (
         <>
           <p className="mt-3 leading-7 text-slate-600">After you save it, you will be signed out on every device and can log in with the new password.</p>
-          <ActionForm action={resetPassword} className="mt-8 space-y-5 rounded-xl border border-line bg-white shadow-card p-6 shadow-sm sm:p-8">
+          <ActionForm action={resetPassword} className="mt-8 space-y-5 rounded-2xl bg-surface p-7 shadow-raised ring-1 ring-line/70 sm:p-9">
             <input type="hidden" name="token" value={value} />
             <Field label="New password" hint="8+ characters with a letter and a number">
               <PasswordInput name="newPassword" autoComplete="new-password" meter />

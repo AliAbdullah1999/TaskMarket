@@ -17,7 +17,7 @@ export default async function VerifyEmailPage() {
   const user = await getCurrentUser();
 
   return (
-    <AuthShell>
+    <AuthShell audience={user?.userType === "CANDIDATE" ? "worker" : "employer"}>
       {!user ? (
         <AuthCard title="Confirm your email" subtitle="Log in first, then enter the code we emailed you.">
           <Link href="/login?next=/verify-email" className={`${buttonClass.primary} mt-7 w-full`}>Log in</Link>

@@ -1,6 +1,6 @@
 # Connect HR
 
-Connect HR is a Pakistan-focused hiring tool for employers. It is not a public job board: workers register a technical profile (skills, experience, city) and do nothing else; employers with a plan search those profiles and pay a service fee to unlock the contact details of the worker they choose. Workers register as daily-wage or salaried. Employer plans are yearly: Basic PKR 5,000 (daily-wage workers only), Pro PKR 15,000 (both categories; stored as `EMPLOYER_GROWTH`), Business PKR 35,000 (both, with a lower salaried fee). The service fee is PKR 100 per daily-wage worker and PKR 15,000 per salaried hiring (PKR 10,000 on Business); a salaried hiring includes two free replacements, each with a stated reason. Prices and plan access live in `lib/constants.ts` (`PLAN_PRICES`, `EMPLOYER_PLAN_ACCESS`). Wages and terms are agreed outside the platform. The job-board features built earlier (job posts, applications, alerts, messages, interviews) have no pages any more; their services, tables and tests remain in the code, unused.
+Connect HR is a Pakistan-focused hiring tool for employers. It is not a public job board: workers register a technical profile (skills, experience, city) and do nothing else; employers with a plan search those profiles and pay a service fee to unlock the contact details of the worker they choose. Workers register as daily-wage or salaried. Employer plans are yearly: Basic PKR 1,500 (daily-wage workers only), Pro PKR 5,000 (both categories; stored as `EMPLOYER_GROWTH`), Business PKR 10,000 (both, with a lower salaried fee). The service fee is PKR 100 per daily-wage worker and PKR 15,000 per salaried hiring (PKR 10,000 on Business); a salaried hiring includes two free replacements, each with a stated reason. Prices and plan access live in `lib/constants.ts` (`PLAN_PRICES`, `EMPLOYER_PLAN_ACCESS`). Wages and terms are agreed outside the platform. The job-board features built earlier (job posts, applications, alerts, messages, interviews) have no pages any more; their services, tables and tests remain in the code, unused.
 
 ## Product overview
 
@@ -16,11 +16,12 @@ Connect HR is a Pakistan-focused hiring tool for employers. It is not a public j
 | Plan | Price | Limits |
 | --- | --- | --- |
 | Candidate Free | — | 3 applications per calendar month (Pakistan time) |
-| Candidate Pro | PKR 1,499 / 30 days | Unlimited applications while active |
-| Employer Free | — | 1 active job |
-| Employer Growth | PKR 9,999 / 30 days | Up to 5 active jobs, candidate search and invitations to apply |
+| Candidate Pro | PKR 1,499 / year | Unlimited applications while active |
+| Employer Basic | PKR 1,500 / year | Search and unlock daily-wage workers |
+| Employer Pro (`EMPLOYER_GROWTH`) | PKR 5,000 / year | Search and unlock daily-wage and salaried workers |
+| Employer Business | PKR 10,000 / year | Same as Pro, with a lower salaried service fee |
 
-There is no payment gateway. A member requests a plan (optionally with an external payment reference). An administrator confirms the payment outside the app and approves the request, which activates the plan for 30 days. Benefits stop automatically at the end of the period. Members can request a renewal in the last 7 days, and are emailed a reminder when that window opens.
+There is no payment gateway. A member requests a plan (optionally with an external payment reference). An administrator confirms the payment outside the app and approves the request, which activates the plan for one year (365 days). Benefits stop automatically at the end of the period. Members can request a renewal in the last 7 days, and are emailed a reminder when that window opens.
 
 ### Email
 
@@ -147,6 +148,7 @@ Operational endpoints: `GET /api/health` (database check for uptime monitors), `
 - [Implementation report](docs/CONNECT_HR_IMPLEMENTATION_REPORT.md): what changed, test results, and known limitations
 - [Deployment guide](docs/CONNECT_HR_DEPLOYMENT.md)
 - [Security overview](docs/CONNECT_HR_SECURITY.md): standards comparison, what is implemented, and what is still needed
+- [Trust and discovery (Phase 1)](docs/CONNECT_HR_PHASE1_TRUST_AND_DISCOVERY.md): verification, advanced search, saved workers and searches, availability, freshness, portfolio and reports (Phase 1), with rules, configuration and known limitations.
 
 ## Earlier TaskMarket version
 

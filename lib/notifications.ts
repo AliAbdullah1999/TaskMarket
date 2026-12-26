@@ -4,6 +4,8 @@ import { prisma } from "./db";
 import { appUrl, sendEmail } from "./email";
 import { applicationStatusMeta, formatDate, planLabels } from "./format";
 
+const verificationNames: Record<string, string> = { IDENTITY: "identity", MOBILE: "mobile number", SKILL: "skill", EXPERIENCE: "experience", EMPLOYER: "business" };
+
 /**
  * Transactional emails about activity on the platform. Each function loads what it
  * needs by id and is called after the change is committed. Failures are logged and
@@ -255,5 +257,50 @@ export function notifyInterview(interviewId: string, event: InterviewEvent) {
         `${to.counterpart} cancelled the "${title}" interview${interview.scheduledAt ? ` that was set for ${when(interview.scheduledAt)}` : ""}.${interview.cancelReason ? `\n\nReason: ${interview.cancelReason}` : ""}\n\nThe application itself is unchanged:`,
       );
     }
+  });
+}
+
+/** Tells a member the outcome of a verification they asked for. The reason is included when it was not approved. */
+export function notifyVerificationReviewed(requestId: string) {
+  return safely("verification reviewed", async () => {
+    const request = await prisma.verificationRequest.findUnique({
+      where: { id: requestId },
+      select: { kind: true, status: true, reviewNote: true, user: { select: { fullName: true, email: true } } },
+    });
+    if (!request || request.status === "PENDING" || request.status === "UNDER_REVIEW") return;
+    const name = verificationNames[request.kind] ?? "account";
+    const approved = request.status === "VERIFIED";
+    await sendEmail({
+      to: request.user.email,
+      subject: approved ? `Your ${name} verification was approved` : `Your ${name} verification was not approved`,
+      text: approved
+        ? `Hi ${request.user.fullName},\n\nOur team completed the ${name} check you asked for and approved it. It is now shown on your ${APP_NAME} profile.\n\n${appUrl("/verification")}`
+        : `Hi ${request.user.fullName},\n\nOur team reviewed the ${name} check you asked for and could not approve it.\n\nReason: ${request.reviewNote ?? "not given"}\n\nYou can send a new request at any time:\n${appUrl("/verification")}`,
+    });
+  });
+}
+
+/**
+ * One email about the workers that newly match an employer's saved search. It carries
+ * what the search shows (reference, headline, city), never a name or a contact detail.
+ */
+export function notifySavedSearchMatches(input: {
+  employerId: string;
+  searchName: string;
+  query: string;
+  total: number;
+  workers: { ref: string; profileId: string; headline: string; city: string | null; reason: string }[];
+  unsubscribeToken: string;
+}) {
+  return safely("saved search", async () => {
+    const employer = await prisma.user.findUnique({ where: { id: input.employerId }, select: { fullName: true, email: true } });
+    if (!employer) return;
+    const lines = input.workers.map((worker) => `${worker.reason}: ${worker.headline}${worker.city ? `, ${worker.city}` : ""} (Worker ${worker.ref})\n${appUrl(`/candidates/${worker.profileId}`)}`);
+    const more = input.total > input.workers.length ? `\n\nand ${input.total - input.workers.length} more.` : "";
+    await sendEmail({
+      to: employer.email,
+      subject: input.total === 1 ? `1 worker matches "${input.searchName}"` : `${input.total} workers match "${input.searchName}"`,
+      text: `Hi ${employer.fullName},\n\nNews for your saved search "${input.searchName}" on ${APP_NAME}:\n\n${lines.join("\n\n")}${more}\n\nRun the search again:\n${appUrl(`/candidates?${input.query}`)}\n\nChange how often you hear about this search:\n${appUrl("/saved-searches")}\n\nStop emails for this search:\n${appUrl(`/saved-searches/unsubscribe?token=${encodeURIComponent(input.unsubscribeToken)}`)}`,
+    });
   });
 }

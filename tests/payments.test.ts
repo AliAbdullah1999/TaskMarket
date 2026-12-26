@@ -49,7 +49,7 @@ describe("starting an online payment", () => {
     assert.match(fake.created[0].redirectUrl, new RegExp(`/pricing/return\\?payment=${checkout.paymentId}$`));
     const payment = await prisma.payment.findUniqueOrThrow({ where: { id: checkout.paymentId } });
     assert.equal(payment.status, "PENDING");
-    assert.equal(payment.amount, 15000);
+    assert.equal(payment.amount, 5000);
     assert.equal(await prisma.subscription.count(), 0);
     assert.equal(await hasActivePlan(prisma, employer.id, "EMPLOYER_GROWTH", now), false);
   });
@@ -108,7 +108,7 @@ describe("confirming a payment", () => {
     assert.equal(testOutbox.length, 0);
   });
 
-  test("a confirmed payment starts a 30-day membership and emails the member", async () => {
+  test("a confirmed payment starts a one-year membership and emails the member", async () => {
     const { member, fake, paymentId, reference } = await checkout();
     fake.paid.add(reference);
     assert.equal(await confirmPaymentForMember(member, paymentId, now, fake.gateway), "paid");

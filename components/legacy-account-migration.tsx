@@ -20,7 +20,7 @@ export function LegacyAccountMigration({ user }: { user: CurrentUser }) {
       <div className="grid gap-5 md:grid-cols-2">
         <Card className="flex flex-col">
           <span className="text-sm font-semibold uppercase tracking-wide text-brand">For workers</span>
-          <h2 className="mt-3 text-2xl font-bold text-slate-950">I want to be found for work</h2>
+          <h2 className="mt-3 text-2xl font-semibold text-slate-950">I want to be found for work</h2>
           <p className="mt-3 flex-1 text-sm leading-6 text-slate-600">
             Create a profile with your skills and experience. Employers who need your skills contact you directly. It is free.
           </p>
@@ -31,7 +31,7 @@ export function LegacyAccountMigration({ user }: { user: CurrentUser }) {
         </Card>
         <Card className="flex flex-col">
           <span className="text-sm font-semibold uppercase tracking-wide text-blue-700">For hiring teams</span>
-          <h2 className="mt-3 text-2xl font-bold text-slate-950">I want to hire</h2>
+          <h2 className="mt-3 text-2xl font-semibold text-slate-950">I want to hire</h2>
           <p className="mt-3 flex-1 text-sm leading-6 text-slate-600">
             Search worker profiles by skill, then unlock the contact details of the person you choose.
           </p>

@@ -21,7 +21,7 @@ export default async function BillingPage() {
   const current = membership.active;
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 lg:py-14">
       <PageHeader
         eyebrow="Billing"
         title="Billing and receipts"
@@ -51,9 +51,9 @@ export default async function BillingPage() {
         </Card>
       ) : null}
 
-      <section className="mt-8 overflow-hidden rounded-xl border border-line bg-white shadow-card shadow-xs">
+      <section className="mt-8 overflow-hidden rounded-xl border border-line bg-surface shadow-card shadow-xs">
         <div className="border-b border-slate-100 px-5 py-5 sm:px-6">
-          <h2 className="text-lg font-bold text-slate-950">Billing history</h2>
+          <h2 className="text-lg font-semibold text-slate-950">Billing history</h2>
           <p className="mt-1 text-sm text-slate-500">Every membership request and payment on this account, newest first.</p>
         </div>
         {entries.length === 0 ? (
@@ -104,10 +104,10 @@ export default async function BillingPage() {
         )}
       </section>
 
-      <section className="mt-6 overflow-hidden rounded-xl border border-line bg-white shadow-card">
+      <section className="mt-6 overflow-hidden rounded-xl border border-line bg-surface shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
           <div>
-            <h2 className="text-lg font-bold text-slate-950">Service fees for unlocked contacts</h2>
+            <h2 className="text-lg font-semibold text-slate-950">Service fees for unlocked contacts</h2>
             <p className="mt-1 text-sm text-slate-500">One fee per worker whose contact details you unlocked.</p>
           </div>
           <Link href="/contacts" className="text-sm font-semibold text-brand hover:underline">Unlocked contacts →</Link>
@@ -132,7 +132,7 @@ export default async function BillingPage() {
 
       {unfinished.length ? (
         <Card className="mt-6">
-          <h2 className="text-lg font-bold text-slate-950">Card payments that were not completed</h2>
+          <h2 className="text-lg font-semibold text-slate-950">Card payments that were not completed</h2>
           <p className="mt-1 text-sm text-slate-500">You were not charged for these. A payment that completes later moves to the history above.</p>
           <ul className="mt-3 divide-y divide-slate-100 text-sm">
             {unfinished.map((payment) => (

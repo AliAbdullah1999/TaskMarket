@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MarketingHero, PHOTOS, PrimaryLink, SecondaryLink } from "@/components/marketing";
-import { Icon } from "@/components/ui";
+import { Accordion, MarketingHero, PHOTOS, PrimaryLink, SecondaryLink, h2Class } from "@/components/marketing";
 import { APP_NAME, EMPLOYER_PLAN_ACCESS, MEMBERSHIP_PERIOD, PLANS, RENEWAL_WINDOW_DAYS, UNLOCK_FEES } from "@/lib/constants";
 import { formatPKR } from "@/lib/format";
 import { MAX_REPLACEMENTS } from "@/lib/services/unlocks";
@@ -140,27 +139,17 @@ export default function FaqPage() {
         <SecondaryLink href="/how-it-works">See how it works</SecondaryLink>
       </MarketingHero>
 
-      <div className="mx-auto max-w-3xl px-5 py-14 sm:px-6">
-        <nav aria-label="Question groups" className="flex flex-wrap gap-2 text-sm font-semibold">
+      <div className="mx-auto max-w-3xl px-5 py-20 sm:px-6 lg:py-28">
+        <nav aria-label="Question groups" className="flex flex-wrap gap-2.5 text-sm font-semibold">
           {groups.map((group) => (
-            <a key={group.id} href={`#${group.id}`} className="rounded-full border border-line bg-white px-4 py-2 text-slate-700 hover:border-brand hover:text-brand">{group.title}</a>
+            <a key={group.id} href={`#${group.id}`} className="rounded-full bg-surface px-5 py-2.5 text-slate-700 shadow-card ring-1 ring-line/70 hover:text-brand hover:ring-brand">{group.title}</a>
           ))}
         </nav>
 
         {groups.map((group) => (
-          <section key={group.id} id={group.id} className="mt-12 scroll-mt-24">
-            <h2 className="text-2xl font-bold tracking-tight text-slate-950">{group.title}</h2>
-            <div className="mt-5 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-              {group.questions.map((item) => (
-                <details key={item.q} className="group">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-base font-semibold text-slate-900 hover:bg-surface-muted sm:px-6 [&::-webkit-details-marker]:hidden">
-                    {item.q}
-                    <Icon name="chevron-down" className="h-5 w-5 text-slate-400 transition-transform group-open:rotate-180" />
-                  </summary>
-                  <div className="px-5 pb-5 text-[15px] leading-7 text-slate-700 sm:px-6">{item.a}</div>
-                </details>
-              ))}
-            </div>
+          <section key={group.id} id={group.id} className="mt-16 scroll-mt-24">
+            <h2 className={h2Class}>{group.title}</h2>
+            <div className="mt-8"><Accordion items={group.questions} /></div>
           </section>
         ))}
       </div>

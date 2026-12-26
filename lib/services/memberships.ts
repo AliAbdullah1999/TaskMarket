@@ -121,8 +121,8 @@ export async function logAdminAction(
 }
 
 /**
- * Approves or rejects a pending request. Approval activates the membership for 30
- * days — starting now, or when the member's current period of the same plan ends,
+ * Approves or rejects a pending request. Approval activates the membership for one
+ * year (MEMBERSHIP_DAYS) — starting now, or when the member's current period of the same plan ends,
  * so a renewal never shortens paid time. Only REQUESTED rows can be reviewed, so a
  * rejected, cancelled or already-approved request can never be activated.
  */

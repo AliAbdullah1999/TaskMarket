@@ -39,7 +39,7 @@ function AccountMenu({ account }: { account: AccountSummary }) {
         aria-expanded={open}
         aria-controls="account-menu"
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-11 items-center gap-2.5 rounded-full border border-line bg-white py-1 pl-1 pr-3 text-left hover:border-slate-300 hover:bg-surface-muted"
+        className="flex min-h-11 items-center gap-2.5 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-left hover:border-slate-300 hover:bg-surface-muted"
       >
         <Avatar name={account.fullName} size="xs" />
         <span className="max-w-40 leading-tight">
@@ -50,7 +50,7 @@ function AccountMenu({ account }: { account: AccountSummary }) {
         <span className="sr-only">Account menu</span>
       </button>
       {/* Always rendered, so log out is reachable before the page's scripts have loaded. */}
-      <div id="account-menu" hidden={!open} className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-white shadow-menu">
+      <div id="account-menu" hidden={!open} className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-surface shadow-menu">
         <div className="border-b border-line px-4 py-3">
           <p className="truncate text-sm font-semibold text-slate-900">{account.fullName}</p>
           <p className="mt-0.5 truncate text-xs text-slate-500">{account.email}</p>
@@ -125,7 +125,7 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
               <Link href="/login" className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">
                 Log in
               </Link>
-              <Link href="/signup" className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold bg-linear-to-b from-brand to-brand-strong text-white shadow-sm shadow-brand/30 hover:from-brand-strong hover:to-brand-strong">
+              <Link href="/signup" className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-strong">
                 Join now
                 <Icon name="arrow-right" className="h-4 w-4" />
               </Link>
@@ -135,7 +135,7 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
 
         <button
           type="button"
-          className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 ${menuBreakpoint}`}
+          className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-surface text-slate-700 hover:bg-slate-50 ${menuBreakpoint}`}
           aria-label={open ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={open}
           aria-controls="mobile-site-navigation"
@@ -149,7 +149,7 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
       </div>
 
       {open ? (
-        <div id="mobile-site-navigation" className={`absolute inset-x-0 top-full max-h-[calc(100vh-73px)] overflow-y-auto border-b border-line bg-white p-4 shadow-menu ${menuBreakpoint}`}>
+        <div id="mobile-site-navigation" className={`absolute inset-x-0 top-full max-h-[calc(100vh-73px)] overflow-y-auto border-b border-line bg-surface p-4 shadow-menu ${menuBreakpoint}`}>
           <nav aria-label="Mobile navigation" className="mx-auto grid max-w-7xl gap-1">
             {account ? (
               <div className="mb-2 flex items-center gap-3 border-b border-line px-2 pb-4 md:hidden">
@@ -202,7 +202,7 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
               </form>
             ) : (
               <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
-                <Link href="/login" onClick={() => setOpen(false)} className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-center text-sm font-semibold text-slate-700">
+                <Link href="/login" onClick={() => setOpen(false)} className="rounded-lg border border-slate-200 bg-surface px-4 py-3 text-center text-sm font-semibold text-slate-700">
                   Log in
                 </Link>
                 <Link href="/signup" onClick={() => setOpen(false)} className="rounded-lg bg-brand px-4 py-3 text-center text-sm font-semibold text-white">

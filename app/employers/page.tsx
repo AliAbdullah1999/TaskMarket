@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CheckList, FeatureGrid, MarketingHero, MarketingSection, PHOTOS, PhotoFrame, PhotoTiles, PrimaryLink, SecondaryLink, VisibilityCompare, type Feature } from "@/components/marketing";
-import { Icon } from "@/components/ui";
+import { CheckList, FeatureGrid, MarketingHero, MarketingSection, PHOTOS, PhotoFrame, PhotoTiles, PrimaryLink, SecondaryLink, VisibilityCompare, DarkBand, h2Class, sectionPad, type Feature } from "@/components/marketing";
 import { APP_NAME } from "@/lib/constants";
 import { MAX_REPLACEMENTS } from "@/lib/services/unlocks";
 
@@ -31,11 +30,12 @@ export default function EmployersPage() {
     <main>
       <MarketingHero
         eyebrow="For employers"
-        title="Find skilled people without asking around."
+        title="Hire on skill, not on who you know."
         intro="Search worker profiles by skill, choose the person who fits and get their contact details. Then hire them yourself, on terms the two of you agree."
         image={PHOTOS.siteSupervisor}
+        note="Read every profile in full before you pay for anyone."
       >
-        <PrimaryLink href="/signup?role=EMPLOYER">Create an employer account</PrimaryLink>
+        <PrimaryLink href="/signup/employer">Create an employer account</PrimaryLink>
         <SecondaryLink href="/pricing">See plans and fees</SecondaryLink>
       </MarketingHero>
 
@@ -46,7 +46,7 @@ export default function EmployersPage() {
       <MarketingSection band eyebrow="Who you can find" title="From a day's work to a permanent role" intro="Search any trade or role. These are a few of the kinds of work employers look for.">
         <PhotoTiles
           items={[
-            { photo: PHOTOS.electricianPanel, label: "Electricians" },
+            { photo: PHOTOS.electrician, label: "Electricians" },
             { photo: PHOTOS.welder, label: "Welders" },
             { photo: PHOTOS.mason, label: "Masons" },
             { photo: PHOTOS.cook, label: "Cooks" },
@@ -56,30 +56,17 @@ export default function EmployersPage() {
         />
       </MarketingSection>
 
-      <section aria-labelledby="promises-heading" className="mx-auto max-w-7xl px-5 py-16 sm:px-6">
-        <div className="rounded-3xl bg-ink p-6 text-white sm:p-10">
-          <h2 id="promises-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">Four things you can count on</h2>
-          <ul className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-            {promises.map((promise) => (
-              <li key={promise.title}>
-                <Icon name="check" className="h-5 w-5 text-emerald-400" />
-                <p className="mt-2 font-semibold">{promise.title}</p>
-                <p className="mt-1 text-sm leading-6 text-slate-300">{promise.body}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      <DarkBand id="promises-heading" title="Four things you can count on" items={promises} />
 
-      <MarketingSection band title="What you see, and when" intro="You judge a worker on their skills first. Their identity is shown once you have chosen them.">
+      <MarketingSection title="What you see, and when" intro="You judge a worker on their skills first. Their identity is shown once you have chosen them.">
         <VisibilityCompare />
       </MarketingSection>
 
-      <section className="mx-auto max-w-7xl px-5 py-16 sm:px-6">
-        <div className="grid items-center gap-10 rounded-3xl border border-line bg-white p-6 shadow-card sm:p-10 lg:grid-cols-2">
+      <section className="bg-surface-sunken">
+        <div className={`${sectionPad} grid items-center gap-12 lg:grid-cols-2`}>
           <div>
-            <h2 className="text-3xl font-bold tracking-tight text-slate-950">Good to know before you start</h2>
-            <div className="mt-5">
+            <h2 className={h2Class}>Good to know before you start</h2>
+            <div className="mt-8">
               <CheckList
                 items={[
                   "You need a confirmed email address and an active plan to search and unlock",
@@ -90,11 +77,11 @@ export default function EmployersPage() {
                 ]}
               />
             </div>
-            <p className="mt-6 text-sm text-slate-600">
+            <p className="mt-10 text-sm text-slate-600">
               See each step on <Link href="/how-it-works#employers" className="font-semibold text-brand hover:underline">How it works</Link>, or read the <Link href="/faq#employers" className="font-semibold text-brand hover:underline">employer questions</Link>.
             </p>
           </div>
-          <PhotoFrame photo={PHOTOS.team} />
+          <PhotoFrame photo={PHOTOS.team} className="aspect-[4/3] rounded-2xl shadow-card" />
         </div>
       </section>
     </main>

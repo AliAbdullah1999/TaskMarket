@@ -39,6 +39,14 @@ export const RATE_LIMITS = {
   interviewChange: { limit: 30, windowSeconds: 60 * 60 },
   /** Reports of messages by one member. Each one is read by an administrator. */
   messageReport: { limit: 10, windowSeconds: 24 * 60 * 60 },
+  /** Verification requests one member may send. Each one is read by an administrator. */
+  verificationSubmit: { limit: 6, windowSeconds: 24 * 60 * 60 },
+  /** Portfolio uploads by one worker. */
+  portfolioUpload: { limit: 30, windowSeconds: 60 * 60 },
+  /** Reports about other accounts by one member. */
+  abuseReport: { limit: 5, windowSeconds: 24 * 60 * 60 },
+  /** Saving, moving and noting workers, and saved-search changes, by one employer. */
+  savedChange: { limit: 300, windowSeconds: 60 * 60 },
   /** Wrong email confirmation codes for one account. */
   verificationCode: { limit: 6, windowSeconds: 15 * 60 },
 } satisfies Record<string, RateLimitRule>;

@@ -73,7 +73,7 @@ describe("billing overview", () => {
     assert.equal(billing.membership.active?.id, subscriptionId);
     assert.equal(billing.totalPaid, PLAN_PRICES.EMPLOYER_GROWTH);
     const [entry] = billing.entries;
-    assert.deepEqual([entry.amount, entry.method, entry.reference], [15000, "Bank transfer or mobile wallet", "IBFT-777"]);
+    assert.deepEqual([entry.amount, entry.method, entry.reference], [5000, "Bank transfer or mobile wallet", "IBFT-777"]);
     assert.equal(entry.receiptNumber, `R-202612-${subscriptionId.slice(-8).toUpperCase()}`);
     assert.equal(entry.paidAt?.getTime(), now.getTime());
   });
@@ -117,7 +117,7 @@ describe("receipts", () => {
     const receipt = (await getReceipt(member, subscriptionId))!;
     const account = await prisma.user.findUniqueOrThrow({ where: { id: member.id }, include: { employerProfile: true } });
     assert.equal(receipt.number, receiptNumber({ id: subscriptionId, reviewedAt: now }));
-    assert.equal(receipt.amount, 15000);
+    assert.equal(receipt.amount, 5000);
     assert.equal(receipt.planName, "Pro");
     assert.deepEqual([receipt.billedTo.name, receipt.billedTo.contact, receipt.billedTo.email], [account.employerProfile!.companyName, account.fullName, account.email]);
     assert.equal(receipt.periodEnd!.getTime(), addDays(now, 365).getTime());
@@ -147,13 +147,13 @@ describe("receipts", () => {
     const { member, subscriptionId } = await approvedByTransfer();
     const email = testOutbox.find((item) => item.to === member.email && /membership is active/.test(item.subject));
     assert.ok(email);
-    assert.match(email.text, /Amount paid: PKR 15,000/);
+    assert.match(email.text, /Amount paid: PKR 5,000/);
     assert.ok(email.text.includes(`/billing/receipts/${subscriptionId}`));
   });
 
   test("the account export includes the amount paid", async () => {
     const { member } = await approvedByTransfer();
     const exported = await exportAccountData(member);
-    assert.equal(exported.account.subscriptions[0].amount, 15000);
+    assert.equal(exported.account.subscriptions[0].amount, 5000);
   });
 });

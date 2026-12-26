@@ -2,7 +2,12 @@ import Link from "next/link";
 import { initials, toneClasses } from "@/lib/format";
 
 export const inputClass =
-  "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-brand focus:ring-4 focus:ring-brand/15";
+  "w-full rounded-xl border border-slate-300 bg-surface px-3.5 py-2.5 text-[15px] text-slate-900 outline-none placeholder:text-slate-400 transition focus:border-brand focus:ring-4 focus:ring-brand/15";
+
+/** The padding every signed-in page shares. Add a max-width. */
+export const workspaceMain = "mx-auto w-full px-5 py-10 sm:px-8 lg:py-14";
+/** The small heading at the top of a panel. */
+export const panelLabel = "text-xs font-semibold uppercase tracking-[0.14em] text-slate-500";
 
 export const labelClass = "mb-1.5 block text-sm font-medium text-slate-800";
 
@@ -10,11 +15,11 @@ export const labelClass = "mb-1.5 block text-sm font-medium text-slate-800";
  * The one definition of how buttons look. Use it for links that act as buttons;
  * form buttons use SubmitButton, which shares these shapes.
  */
-const buttonBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold";
+const buttonBase = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold";
 export const buttonClass = {
-  primary: `${buttonBase} bg-linear-to-b from-brand to-brand-strong text-white shadow-sm shadow-brand/30 hover:from-brand-strong hover:to-brand-strong active:translate-y-px`,
-  secondary: `${buttonBase} border border-slate-300 bg-white text-slate-800 shadow-card hover:border-slate-400 hover:bg-slate-50 active:translate-y-px`,
-  dark: `${buttonBase} bg-slate-900 text-white shadow-sm hover:bg-slate-700 active:translate-y-px`,
+  primary: `${buttonBase} bg-brand text-white hover:bg-brand-strong active:translate-y-px`,
+  secondary: `${buttonBase} border border-slate-300 bg-surface text-slate-900 hover:border-brand hover:text-brand active:translate-y-px`,
+  dark: `${buttonBase} bg-ink text-white hover:bg-brand active:translate-y-px`,
 };
 
 const iconPaths = {
@@ -86,7 +91,7 @@ export function Badge({ tone, children }: { tone: keyof typeof toneClasses; chil
 }
 
 export function Card({ children, className = "", id }: { children: React.ReactNode; className?: string; id?: string }) {
-  return <div id={id} className={`rounded-xl border border-line bg-white p-6 shadow-card ${className}`}>{children}</div>;
+  return <div id={id} className={`rounded-2xl bg-surface p-6 shadow-card ring-1 ring-line/70 sm:p-7 ${className}`}>{children}</div>;
 }
 
 export function PageHeader({
@@ -101,11 +106,11 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-line pb-6">
+    <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
       <div>
-        <p className="text-sm font-medium text-brand">{eyebrow}</p>
-        <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-slate-950 sm:text-[1.75rem]">{title}</h1>
-        {description ? <p className="mt-2 max-w-2xl text-[15px] leading-7 text-slate-600">{description}</p> : null}
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">{eyebrow}</p>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">{title}</h1>
+        {description ? <p className="mt-3 max-w-2xl leading-[1.6] text-slate-600">{description}</p> : null}
       </div>
       {action}
     </div>
@@ -133,7 +138,7 @@ export function CompanyMark({ name, size = "md" }: { name: string; size?: "md" |
 
 export function EmptyState({ title, description, href, cta }: { title: string; description: string; href?: string; cta?: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+    <div className="rounded-xl border border-dashed border-slate-300 bg-surface px-6 py-12 text-center">
       <span className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-surface-sunken text-slate-500"><Icon name="inbox" className="h-5 w-5" /></span>
       <h3 className="text-base font-semibold tracking-tight text-slate-900">{title}</h3>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-600">{description}</p>
@@ -160,10 +165,10 @@ export function Notice({ tone = "info", title, children, className = "" }: { ton
 
 export function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="h-full rounded-xl border border-line bg-white p-4 shadow-card sm:p-5">
+    <div className="h-full rounded-2xl bg-surface p-5 shadow-card ring-1 ring-line/70 sm:p-6">
       <p className="text-sm font-medium text-slate-500">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-950 tabular-nums">{value}</p>
-      {hint ? <p className="mt-1.5 text-xs leading-5 text-slate-500">{hint}</p> : null}
+      <p className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 tabular-nums">{value}</p>
+      {hint ? <p className="mt-2 text-xs leading-5 text-slate-500">{hint}</p> : null}
     </div>
   );
 }

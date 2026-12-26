@@ -19,16 +19,16 @@ export function ContactActions({ phone, email, compact = false }: { phone: strin
   return (
     <div className={`flex flex-wrap gap-2 ${compact ? "" : "mt-5"}`}>
       {phone ? (
-        <a href={`tel:${phone}`} className={`${actionClass} border-transparent bg-linear-to-b from-brand to-brand-strong text-white shadow-sm shadow-brand/30 hover:from-brand-strong`}>
+        <a href={`tel:${phone}`} className={`${actionClass} border-transparent bg-brand text-white hover:bg-brand-strong`}>
           <Icon name="phone" className="h-4 w-4" />Call
         </a>
       ) : null}
       {whatsapp ? (
-        <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={`${actionClass} border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50`}>
+        <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={`${actionClass} border-slate-300 bg-surface text-slate-800 hover:border-slate-400 hover:bg-slate-50`}>
           <Icon name="message" className="h-4 w-4" />WhatsApp
         </a>
       ) : null}
-      <a href={`mailto:${email}`} className={`${actionClass} border-slate-300 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50`}>
+      <a href={`mailto:${email}`} className={`${actionClass} border-slate-300 bg-surface text-slate-800 hover:border-slate-400 hover:bg-slate-50`}>
         <Icon name="mail" className="h-4 w-4" />Email
       </a>
     </div>

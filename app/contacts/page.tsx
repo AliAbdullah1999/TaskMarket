@@ -30,7 +30,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
   const spent = unlocked.reduce((sum, item) => sum + item.amount, 0);
 
   return (
-    <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
       <PageHeader eyebrow="Hiring" title="Unlocked contacts" description="Workers whose contact details you have unlocked. Call or message them directly; wages and terms are between you and the worker." action={<Link href="/candidates" className={buttonClass.primary}><Icon name="search" />Find workers</Link>} />
       {notice ? <Notice tone={notice.tone} title={notice.title} className="mb-6 max-w-3xl">{notice.text}</Notice> : null}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
@@ -41,7 +41,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
 
       {waiting.length || rejected.length ? (
         <Card className="mt-6">
-          <h2 className="text-lg font-bold text-slate-950">Requests</h2>
+          <h2 className="text-lg font-semibold text-slate-950">Requests</h2>
           <ul className="mt-3 divide-y divide-slate-100">
             {[...waiting, ...rejected].map((item) => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3.5">
@@ -76,7 +76,7 @@ export default async function ContactsPage(props: PageProps<"/contacts">) {
             {unlocked.map((item) => (
               <Card key={item.id} className="flex flex-col">
                 <p data-unlocked-contact className="text-xs font-semibold uppercase tracking-wider text-slate-500">{hireTypeLabels[item.hireType].worker} · {item.replacesId ? "Free replacement" : formatPKR(item.amount)}</p>
-                <h2 className="mt-1.5 text-lg font-bold text-slate-950">{item.contact!.fullName}</h2>
+                <h2 className="mt-1.5 text-lg font-semibold text-slate-950">{item.contact!.fullName}</h2>
                 <p className="text-sm text-slate-600">{redactContact(item.profile?.headline) ?? "Worker"}{item.contact!.city ? ` · ${item.contact!.city}` : ""}</p>
                 <ul className="mt-4 space-y-2.5 text-sm">
                   <li className="flex items-center gap-2.5"><Icon name="phone" className="h-4 w-4 text-slate-400" />{item.contact!.phone ? <a href={`tel:${item.contact!.phone}`} className="font-semibold text-brand hover:underline">{item.contact!.phone}</a> : <span className="text-slate-500">No mobile number on file</span>}</li>

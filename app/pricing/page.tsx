@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cancelSubscriptionRequest, payOnline, requestSubscription } from "@/app/actions/subscriptions";
 import { ActionForm, ConfirmSubmitButton, SubmitButton } from "@/components/action-form";
+import { Accordion, cardClass, eyebrowClass, h2Class, h3Class } from "@/components/marketing";
 import { Badge, Card, Field, Icon, Notice, PageHeader, buttonClass, inputClass } from "@/components/ui";
 import { getCurrentUser } from "@/lib/auth";
 import { EMPLOYER_PLAN_ACCESS, EMPLOYER_PLAN_ORDER, type EmployerPlan, MEMBERSHIP_PERIOD, PLANS, RENEWAL_WINDOW_DAYS } from "@/lib/constants";
@@ -29,97 +30,106 @@ const pricingQuestions = [
 
 function PricingQuestions() {
   return (
-    <section className="mt-8 max-w-3xl">
-      <h2 className="text-xl font-bold tracking-tight text-slate-950">Questions about pricing</h2>
-      <div className="mt-4 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-        {pricingQuestions.map((item) => (
-          <details key={item.q} className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-semibold text-slate-900 hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
-              {item.q}
-              <Icon name="chevron-down" className="h-5 w-5 text-slate-400 transition-transform group-open:rotate-180" />
-            </summary>
-            <p className="px-5 pb-5 text-sm leading-6 text-slate-700">{item.a}</p>
-          </details>
-        ))}
+    <section className="mt-20 lg:mt-28">
+      <div className="mx-auto max-w-3xl">
+        <h2 className={h2Class}>Questions about pricing</h2>
+        <div className="mt-10"><Accordion items={pricingQuestions} /></div>
+        <p className="mt-8 text-sm text-slate-600">More answers are in the <Link href="/faq#employers" className="font-semibold text-brand hover:underline">FAQ</Link>.</p>
       </div>
-      <p className="mt-4 text-sm text-slate-600">More answers are in the <Link href="/faq#employers" className="font-semibold text-brand hover:underline">FAQ</Link>.</p>
     </section>
   );
 }
 
 function PlanCard({ plan, current = false, children }: { plan: EmployerPlan; current?: boolean; children?: React.ReactNode }) {
   const details = PLANS[plan];
-  const highlighted = current || plan === RECOMMENDED;
+  const recommended = plan === RECOMMENDED;
   return (
-    <Card className={`flex flex-col p-6 sm:p-7 ${highlighted ? "border-brand ring-1 ring-brand" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand">{details.audience}</p>
-        {current ? <Badge tone="green">Your plan</Badge> : plan === RECOMMENDED ? <Badge tone="blue">Recommended</Badge> : null}
+    <div className={`relative flex flex-col rounded-2xl bg-surface p-7 sm:p-8 ${recommended ? "shadow-raised ring-2 ring-brand xl:-my-4 xl:py-12" : current ? "shadow-card ring-2 ring-brand/60" : "shadow-card ring-1 ring-line/70"}`}>
+      <div className="flex min-h-7 items-start justify-between gap-3">
+        <p className={eyebrowClass}>{details.audience}</p>
+        {current ? (
+          <Badge tone="green">Your plan</Badge>
+        ) : recommended ? (
+          <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-semibold text-gold-ink ring-1 ring-inset ring-gold/40">Recommended</span>
+        ) : null}
       </div>
-      <h2 data-plan={plan} className="mt-3 text-2xl font-bold tracking-tight text-slate-950">{details.name}</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">{details.description}</p>
-      <p className="mt-5 text-3xl font-bold tracking-tight text-slate-950 tabular-nums">
-        {formatPKR(details.price)}<span className="text-sm font-medium text-slate-500"> / {MEMBERSHIP_PERIOD}</span>
+      <h2 data-plan={plan} className="mt-5 text-2xl font-semibold tracking-tight text-slate-950">{details.name}</h2>
+      <p className="mt-2 min-h-12 text-[15px] leading-6 text-slate-600">{details.description}</p>
+      <p className="mt-7 flex items-baseline gap-2 border-t border-line pt-7">
+        <span className="text-4xl font-semibold tracking-tight text-slate-950 tabular-nums">{formatPKR(details.price)}</span>
+        <span className="text-sm font-medium text-slate-500">per {MEMBERSHIP_PERIOD}</span>
       </p>
-      <ul className="mt-5 space-y-3 text-sm text-slate-700">
+      <ul className="mt-7 space-y-3.5 text-[15px] leading-6 text-slate-700">
         {details.benefits.map((benefit) => (
-          <li key={benefit} className="flex gap-2.5"><span aria-hidden="true" className="font-bold text-brand">✓</span><span>{benefit}</span></li>
+          <li key={benefit} className="flex gap-3"><Icon name="check" className="mt-1 h-4 w-4 text-brand" /><span>{benefit}</span></li>
         ))}
       </ul>
-      {children ? <div className="mt-auto pt-6">{children}</div> : null}
-    </Card>
+      {children ? <div className="mt-auto pt-9">{children}</div> : null}
+    </div>
   );
 }
 
 /** The service fee per worker, by the worker's category and the employer's plan. */
 function ServiceFees() {
+  const example = [
+    [`${PLANS[RECOMMENDED].name} plan, one ${MEMBERSHIP_PERIOD}`, PLANS[RECOMMENDED].price],
+    ["1 salaried hiring", EXAMPLE_FEES.SALARIED],
+    [`10 daily-wage workers × ${formatPKR(EXAMPLE_FEES.DAILY_WAGE)}`, 10 * EXAMPLE_FEES.DAILY_WAGE],
+  ] as const;
   return (
-    <Card className="mt-8 p-6 sm:p-8">
-      <p className="text-xs font-semibold uppercase tracking-wider text-brand">Service fee at the time of hiring</p>
-      <h2 className="mt-3 text-2xl font-bold tracking-tight text-slate-950">Pay only for the person you choose</h2>
-      <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
+    <section className="mt-20 lg:mt-28">
+      <p className={eyebrowClass}>Service fee at the time of hiring</p>
+      <h2 className={`mt-4 max-w-3xl ${h2Class}`}>Pay only for the person you choose</h2>
+      <p className="mt-4 max-w-2xl text-lg leading-[1.6] text-slate-600">
         Browsing technical profiles is included in your plan. A worker&apos;s name, phone number and email are shown after you pay the service fee for that worker. The fee depends on the worker&apos;s category.
       </p>
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[520px] text-left text-sm">
-          <thead className="text-xs font-semibold text-slate-500">
-            <tr>
-              <th scope="col" className="py-2 pr-4">Worker category</th>
-              {EMPLOYER_PLAN_ORDER.map((plan) => <th key={plan} scope="col" className="px-4 py-2 text-right">{PLANS[plan].name}</th>)}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            <tr>
-              <th scope="row" className="py-3 pr-4 font-semibold text-slate-900">Daily-wage or task worker<span className="block text-xs font-normal text-slate-500">Per worker</span></th>
-              {EMPLOYER_PLAN_ORDER.map((plan) => <td key={plan} className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{formatPKR(EMPLOYER_PLAN_ACCESS[plan].fees.DAILY_WAGE)}</td>)}
-            </tr>
-            <tr>
-              <th scope="row" className="py-3 pr-4 font-semibold text-slate-900">Salaried worker<span className="block text-xs font-normal text-slate-500">Per hiring, with {MAX_REPLACEMENTS} free replacements</span></th>
-              {EMPLOYER_PLAN_ORDER.map((plan) => (
-                <td key={plan} className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
-                  {EMPLOYER_PLAN_ACCESS[plan].workTypes.includes("SALARIED") ? formatPKR(EMPLOYER_PLAN_ACCESS[plan].fees.SALARIED) : <span className="font-normal text-slate-400">Not included</span>}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
+      <div className="mt-12 grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className={`${cardClass} overflow-hidden`}>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[540px] text-left">
+              <thead>
+                <tr className="border-b border-line text-sm font-semibold text-slate-500">
+                  <th scope="col" className="px-7 py-5 sm:px-8">Worker category</th>
+                  {EMPLOYER_PLAN_ORDER.map((plan) => <th key={plan} scope="col" className={`px-5 py-5 text-right ${plan === RECOMMENDED ? "bg-brand-soft/60 text-brand" : ""}`}>{PLANS[plan].name}</th>)}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                <tr>
+                  <th scope="row" className="px-7 py-6 font-semibold text-slate-950 sm:px-8">Daily-wage or task worker<span className="mt-1 block text-sm font-normal text-slate-500">Per worker</span></th>
+                  {EMPLOYER_PLAN_ORDER.map((plan) => <td key={plan} className={`px-5 py-6 text-right text-lg font-semibold tabular-nums text-slate-950 ${plan === RECOMMENDED ? "bg-brand-soft/60" : ""}`}>{formatPKR(EMPLOYER_PLAN_ACCESS[plan].fees.DAILY_WAGE)}</td>)}
+                </tr>
+                <tr>
+                  <th scope="row" className="px-7 py-6 font-semibold text-slate-950 sm:px-8">Salaried worker<span className="mt-1 block text-sm font-normal text-slate-500">Per hiring, with {MAX_REPLACEMENTS} free replacements</span></th>
+                  {EMPLOYER_PLAN_ORDER.map((plan) => (
+                    <td key={plan} className={`px-5 py-6 text-right text-lg font-semibold tabular-nums text-slate-950 ${plan === RECOMMENDED ? "bg-brand-soft/60" : ""}`}>
+                      {EMPLOYER_PLAN_ACCESS[plan].workTypes.includes("SALARIED") ? formatPKR(EMPLOYER_PLAN_ACCESS[plan].fees.SALARIED) : <span className="text-sm font-normal text-slate-400">Not included</span>}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <ul className="space-y-2 border-t border-line bg-surface-muted px-7 py-6 text-sm leading-6 text-slate-600 sm:px-8">
+            <li>A salaried hiring that does not work out can be replaced with another salaried worker {MAX_REPLACEMENTS} times at no charge, with a reason each time. A further worker is a new hiring, with the fee again.</li>
+            <li>Wages and the terms of work are agreed and paid directly between you and the worker. We take no part in them.</li>
+          </ul>
+        </div>
+        <div className={`${cardClass} p-7 sm:p-8`}>
+          <h3 className={h3Class}>A worked example</h3>
+          <p className="mt-2 text-[15px] leading-6 text-slate-600">One year on {PLANS[RECOMMENDED].name}, hiring one salaried worker and ten daily-wage workers.</p>
+          <dl className="mt-7 space-y-4 text-[15px]">
+            {example.map(([label, amount]) => (
+              <div key={label} className="flex justify-between gap-4"><dt className="text-slate-600">{label}</dt><dd className="tabular-nums text-slate-950">{formatPKR(amount)}</dd></div>
+            ))}
+            <div className="flex items-baseline justify-between gap-4 border-t border-line pt-5">
+              <dt className="font-semibold text-slate-950">Total for the year</dt>
+              <dd className="text-2xl font-semibold tracking-tight tabular-nums text-gold-ink">{formatPKR(PLANS[RECOMMENDED].price + EXAMPLE_FEES.SALARIED + 10 * EXAMPLE_FEES.DAILY_WAGE)}</dd>
+            </div>
+          </dl>
+          <p className="mt-6 text-sm leading-6 text-slate-500">There are no other charges. Nothing renews by itself, and you are never charged twice for the same worker.</p>
+        </div>
       </div>
-      <div className="mt-6 rounded-xl border border-line bg-surface-muted p-4 sm:p-5">
-        <h3 className="text-sm font-semibold text-slate-900">A worked example</h3>
-        <p className="mt-1 text-sm leading-6 text-slate-600">One year on {PLANS[RECOMMENDED].name}, hiring one salaried worker and ten daily-wage workers:</p>
-        <dl className="mt-3 max-w-md space-y-1.5 text-sm">
-          <div className="flex justify-between gap-4"><dt className="text-slate-600">{PLANS[RECOMMENDED].name} plan, one {MEMBERSHIP_PERIOD}</dt><dd className="tabular-nums text-slate-900">{formatPKR(PLANS[RECOMMENDED].price)}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-slate-600">1 salaried hiring</dt><dd className="tabular-nums text-slate-900">{formatPKR(EXAMPLE_FEES.SALARIED)}</dd></div>
-          <div className="flex justify-between gap-4"><dt className="text-slate-600">10 daily-wage workers × {formatPKR(EXAMPLE_FEES.DAILY_WAGE)}</dt><dd className="tabular-nums text-slate-900">{formatPKR(10 * EXAMPLE_FEES.DAILY_WAGE)}</dd></div>
-          <div className="flex justify-between gap-4 border-t border-slate-200 pt-1.5 font-semibold"><dt className="text-slate-900">Total for the year</dt><dd className="tabular-nums text-slate-950">{formatPKR(PLANS[RECOMMENDED].price + EXAMPLE_FEES.SALARIED + 10 * EXAMPLE_FEES.DAILY_WAGE)}</dd></div>
-        </dl>
-        <p className="mt-3 text-xs leading-5 text-slate-500">There are no other charges. Nothing renews by itself, and you are never charged twice for the same worker.</p>
-      </div>
-      <ul className="mt-5 space-y-1.5 text-xs leading-5 text-slate-500">
-        <li>A salaried hiring that does not work out can be replaced with another salaried worker {MAX_REPLACEMENTS} times at no charge, with a reason each time. A further worker is a new hiring, with the fee again.</li>
-        <li>Wages and the terms of work are agreed and paid directly between you and the worker. We take no part in them.</li>
-      </ul>
-    </Card>
+    </section>
   );
 }
 
@@ -141,13 +151,17 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
 
   if (user?.userType !== "EMPLOYER") {
     return (
-      <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
-        <PageHeader eyebrow="Pricing" title="Simple pricing for employers" description="A yearly plan to search workers, and a service fee only when you choose someone. Workers never pay." />
-        {user ? <Notice className="mb-6 max-w-2xl">Plans are available to employer accounts.</Notice> : null}
-        <div className="grid gap-6 lg:grid-cols-3">
+      <main className="mx-auto max-w-7xl px-5 pb-20 pt-16 sm:px-6 lg:pb-28 lg:pt-24">
+        <header className="mx-auto max-w-3xl text-center">
+          <p className={eyebrowClass}>Pricing</p>
+          <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-slate-950 sm:text-5xl lg:text-[3.5rem]">Simple pricing for employers</h1>
+          <p className="mx-auto mt-6 max-w-xl text-lg leading-[1.6] text-slate-600">A yearly plan to search workers, and a service fee only when you choose someone. Workers never pay.</p>
+        </header>
+        {user ? <Notice className="mx-auto mt-10 max-w-2xl">Plans are available to employer accounts.</Notice> : null}
+        <div className="mt-16 grid items-stretch gap-6 lg:grid-cols-3">
           {EMPLOYER_PLAN_ORDER.map((plan) => (
             <PlanCard key={plan} plan={plan}>
-              {!user ? <Link href="/signup?role=EMPLOYER" className={`${plan === RECOMMENDED ? buttonClass.primary : buttonClass.secondary} w-full`}>Create an employer account</Link> : null}
+              {!user ? <Link href="/signup/employer" className={`${plan === RECOMMENDED ? buttonClass.primary : buttonClass.secondary} w-full`}>Create an employer account</Link> : null}
             </PlanCard>
           ))}
         </div>
@@ -162,7 +176,7 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
   const activePlan = overview.active?.plan ?? null;
 
   return (
-    <main className="mx-auto max-w-7xl px-5 py-8 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
       <PageHeader eyebrow="Pricing" title="Choose your plan" description="Every plan runs for one year. The plan decides which workers you can find; the service fee is paid only when you choose someone." />
       {paymentNotice ? <Notice tone={paymentNotice.tone} title={paymentNotice.title} className="mb-6 max-w-3xl">{paymentNotice.text}</Notice> : null}
       {overview.active ? (
@@ -187,7 +201,7 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
         </div>
       ) : null}
 
-      <div className="grid items-stretch gap-6 lg:grid-cols-3">
+      <div className="grid items-stretch gap-6 lg:my-4 xl:grid-cols-3">
         {EMPLOYER_PLAN_ORDER.map((plan) => {
           const details = PLANS[plan];
           const isCurrent = activePlan === plan;
@@ -236,9 +250,9 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
 
       <ServiceFees />
 
-      <Card className="mt-8">
+      <Card className="mt-20 lg:mt-28">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-slate-950">Plan history</h2>
+          <h2 className="text-lg font-semibold text-slate-950">Plan history</h2>
           <Link href="/billing" className="text-sm font-semibold text-brand hover:underline">Billing and receipts →</Link>
         </div>
         {overview.history.length === 0 ? (
@@ -271,18 +285,28 @@ export default async function PricingPage(props: PageProps<"/pricing">) {
 }
 
 function HowItWorks({ online }: { online: boolean }) {
+  const points = [
+    {
+      title: "Starting a plan",
+      body: online
+        ? "Pay by card on our payment provider's secure page and your plan starts as soon as the payment is confirmed. Or pay by bank transfer, JazzCash or Easypaisa and an administrator activates the plan after confirming it."
+        : "Request a plan, pay through the channel our team provides, and an administrator activates it after confirming the payment.",
+    },
+    { title: `One ${MEMBERSHIP_PERIOD}, no auto-renewal`, body: `A plan lasts one ${MEMBERSHIP_PERIOD}. Nothing renews automatically; you can renew in the last ${RENEWAL_WINDOW_DAYS} days.` },
+    { title: "Upgrade when you need to", body: "You can move to a higher plan at any time. It starts at once for a full year." },
+    { title: "The service fee is separate", body: "It is paid per worker, only when you unlock their contact details." },
+  ];
   return (
-    <section className="mt-8 max-w-3xl rounded-xl border border-line bg-white p-5 text-sm leading-6 text-slate-600 shadow-card">
-      <h2 className="font-semibold text-slate-900">How plans work</h2>
-      <ol className="mt-2 list-decimal space-y-1 pl-5">
-        {online ? (
-          <li>Pay by card on our payment provider&apos;s secure page and your plan starts as soon as the payment is confirmed. Or pay by bank transfer, JazzCash or Easypaisa and an administrator activates the plan after confirming it.</li>
-        ) : (
-          <li>Request a plan, pay through the channel our team provides, and an administrator activates it after confirming the payment.</li>
-        )}
-        <li>A plan lasts one {MEMBERSHIP_PERIOD}. Nothing renews automatically; you can renew in the last {RENEWAL_WINDOW_DAYS} days.</li>
-        <li>You can move to a higher plan at any time. It starts at once for a full year.</li>
-        <li>The service fee is separate and is paid per worker, only when you unlock their contact details.</li>
+    <section className="mt-20 lg:mt-28">
+      <h2 className={h2Class}>How plans work</h2>
+      <ol className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        {points.map((point, index) => (
+          <li key={point.title} className="border-t border-line pt-6">
+            <span aria-hidden="true" className="text-sm font-semibold tabular-nums text-gold-ink">{String(index + 1).padStart(2, "0")}</span>
+            <h3 className="mt-3 text-lg font-semibold tracking-tight text-slate-950">{point.title}</h3>
+            <p className="mt-2 text-[15px] leading-[1.6] text-slate-600">{point.body}</p>
+          </li>
+        ))}
       </ol>
     </section>
   );
