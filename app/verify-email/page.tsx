@@ -43,9 +43,9 @@ export default async function VerifyEmailPage() {
                 className={`${inputClass} text-center text-2xl font-semibold tracking-[0.4em] tabular-nums`}
               />
             </Field>
-            <SubmitButton className="min-h-13 w-full text-base" pendingLabel="Checking…">Confirm email</SubmitButton>
+            <SubmitButton className="!min-h-12 w-full text-[15px]" pendingLabel="Checking…">Confirm email</SubmitButton>
           </ActionForm>
-          <div className="mt-6 border-t border-slate-100 pt-5">
+          <div className="mt-6 border-t border-line pt-5">
             <p className="text-sm text-slate-600">Did not get it?</p>
             <ActionForm action={resendVerificationEmail} className="mt-2">
               <SubmitButton variant="secondary" pendingLabel="Sending…">Send a new code</SubmitButton>

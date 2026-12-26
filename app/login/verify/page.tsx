@@ -15,7 +15,7 @@ export default async function VerifySignInPage() {
 
   return (
     <main className="mx-auto max-w-md px-5 py-14 sm:px-6 sm:py-20">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">Two-step sign-in</p>
+      <p className="text-xs font-semibold text-brand">Two-step sign-in</p>
       <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Enter your code</h1>
       <p className="mt-3 leading-7 text-slate-600">Open your authenticator app and enter the 6-digit code for this account.</p>
 

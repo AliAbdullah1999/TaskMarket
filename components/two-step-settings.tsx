@@ -2,29 +2,25 @@ import QRCode from "qrcode";
 import { cancelTwoStep, confirmTwoStep, disableTwoStep, startTwoStep } from "@/app/actions/account";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { PasswordInput } from "@/components/password-input";
-import { Badge, Card, Field, Notice, inputClass } from "@/components/ui";
+import { Badge, Field, Notice, inputClass, Panel } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import type { TwoFactorState } from "@/lib/services/two-factor";
 
 /** Account-settings card for turning two-step sign-in (authenticator app) on and off. */
 export async function TwoStepSettings({ state, required, notice }: { state: TwoFactorState; required: boolean; notice?: string }) {
   return (
-    <Card id="two-step">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-semibold text-slate-950">Two-step sign-in</h2>
-        {state.status === "on" ? <Badge tone="green">On</Badge> : <Badge tone="slate">Off</Badge>}
-      </div>
+    <Panel id="two-step" icon="shield" title="Two-step sign-in" description="A second step after your password, from an authenticator app." action={state.status === "on" ? <Badge tone="green">On</Badge> : <Badge tone="slate">Off</Badge>}>
       {notice === "on" ? (
-        <Notice tone="success" className="mt-4">Two-step sign-in is on. From now on, signing in needs your password and a code from your authenticator app.</Notice>
+        <Notice tone="success" className="mb-4">Two-step sign-in is on. From now on, signing in needs your password and a code from your authenticator app.</Notice>
       ) : notice === "off" ? (
-        <Notice tone="info" className="mt-4">Two-step sign-in is off. Signing in now needs only your password.</Notice>
+        <Notice tone="info" className="mb-4">Two-step sign-in is off. Signing in now needs only your password.</Notice>
       ) : notice === "required" && state.status !== "on" ? (
-        <Notice tone="warning" className="mt-4">Administrator accounts must use two-step sign-in. Set it up here to open the admin console.</Notice>
+        <Notice tone="warning" className="mb-4">Administrator accounts must use two-step sign-in. Set it up here to open the admin console.</Notice>
       ) : null}
 
       {state.status === "off" ? (
         <>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
+          <p className="text-sm leading-6 text-slate-600">
             Protect your account even if someone learns your password. After your password, you enter a 6-digit code from an authenticator app on your phone, such as Google Authenticator, Microsoft Authenticator or Authy.
           </p>
           <ActionForm action={startTwoStep} className="mt-4">
@@ -35,7 +31,7 @@ export async function TwoStepSettings({ state, required, notice }: { state: TwoF
         <PendingSetup state={state} />
       ) : (
         <>
-          <p className="mt-2 text-sm leading-6 text-slate-600">
+          <p className="text-sm leading-6 text-slate-600">
             On since {formatDate(state.enabledAt)}. You have {state.recoveryCodesLeft} unused recovery {state.recoveryCodesLeft === 1 ? "code" : "codes"}.
             {state.recoveryCodesLeft <= 2 ? " To get a fresh set, turn two-step sign-in off and set it up again." : ""}
           </p>
@@ -51,7 +47,7 @@ export async function TwoStepSettings({ state, required, notice }: { state: TwoF
           )}
         </>
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -67,10 +63,10 @@ async function PendingSetup({ state }: { state: Extract<TwoFactorState, { status
           <div className="mt-3 flex flex-wrap items-center gap-5">
             {/* A data: image generated on the server; nothing is fetched from another site. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt="QR code for your authenticator app" width={192} height={192} className="rounded-lg border border-slate-200 bg-surface p-2" />
+            <img src={qr} alt="QR code for your authenticator app" width={192} height={192} className="rounded-lg border border-line bg-surface p-2" />
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Setup key</p>
-              <code data-setup-key={state.secret} className="mt-1 block break-all rounded-lg bg-slate-100 px-3 py-2 font-mono text-sm text-slate-900">
+              <p className="text-xs font-semibold text-slate-500">Setup key</p>
+              <code data-setup-key={state.secret} className="mt-1 block break-all rounded-lg bg-surface-sunken px-3 py-2 font-mono text-sm text-slate-900">
                 {state.secret.match(/.{1,4}/g)?.join(" ")}
               </code>
             </div>
@@ -82,7 +78,7 @@ async function PendingSetup({ state }: { state: Extract<TwoFactorState, { status
             Each code signs you in once if you lose your phone. Keep them somewhere safe, such as a password manager or a printed copy. They are not shown again after setup.
           </p>
           <ul data-recovery-codes={state.recoveryCodes.join(",")} className="mt-3 grid max-w-md grid-cols-2 gap-2 font-mono text-sm text-slate-900">
-            {state.recoveryCodes.map((code) => <li key={code} className="rounded-lg bg-slate-100 px-3 py-2">{code}</li>)}
+            {state.recoveryCodes.map((code) => <li key={code} className="rounded-lg bg-surface-sunken px-3 py-2">{code}</li>)}
           </ul>
         </li>
         <li>

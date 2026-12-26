@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { APP_NAME } from "@/lib/constants";
 import { SiteNavigation, type AccountSummary } from "@/components/site-navigation";
+import { Logo } from "@/components/logo";
 import { Icon } from "@/components/ui";
 import type { CurrentUser } from "@/lib/auth";
 import { navigationFor, withBadges, type NavBadges } from "@/lib/navigation";
@@ -30,10 +31,10 @@ export async function SiteHeader({ user, badges = {} }: { user: CurrentUser | nu
     : null;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-background/90 backdrop-blur print:hidden">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3.5 sm:px-6 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4">
-        <Link href={user ? "/dashboard" : "/"} className="group flex items-center gap-3" aria-label={user ? `${APP_NAME} workspace` : `${APP_NAME} home`}>
-          <span className="text-lg font-semibold tracking-tight text-brand group-hover:text-brand-strong">{APP_NAME}</span>
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur print:hidden">
+      <div className={user ? "flex items-center justify-between gap-4 px-4 py-3.5 sm:px-6" : "mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3.5 sm:px-6 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4"}>
+        <Link href={user ? "/dashboard" : "/"} className="flex items-center rounded-lg" aria-label={user ? `${APP_NAME} workspace` : `${APP_NAME} home`}>
+          <Logo />
         </Link>
         <SiteNavigation
           links={links}
@@ -78,39 +79,37 @@ const footerColumns = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-ink text-white/70">
+    <footer className="bg-brand-deep text-white/75">
       <div className="mx-auto max-w-7xl px-5 sm:px-6">
         <div className="flex flex-col items-start justify-between gap-8 border-b border-white/10 py-16 md:flex-row md:items-center">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">Ready to find the right person?</h2>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-white/60">Employers search skilled workers and unlock contact details only for the person they choose. Workers join free.</p>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-white/75">Employers search skilled workers and unlock contact details only for the person they choose. Workers join free.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/signup/employer" className="inline-flex min-h-12 items-center rounded-xl bg-surface px-6 text-sm font-semibold text-ink hover:bg-white">Start hiring</Link>
-            <Link href="/signup/worker" className="inline-flex min-h-12 items-center rounded-xl border border-white/30 px-6 text-sm font-semibold text-white hover:bg-white/10">Join as a worker</Link>
+            <Link href="/signup/employer" className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 text-sm font-semibold text-brand-deep hover:bg-brand-soft">Find skilled workers</Link>
+            <Link href="/signup/worker" className="inline-flex min-h-11 items-center rounded-lg border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10">Create a free worker profile</Link>
           </div>
         </div>
 
         <div className="grid gap-10 py-12 lg:grid-cols-[1.3fr_repeat(3,1fr)]">
           <div>
-            <Link href="/" className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-white">
-              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-base font-semibold text-gold ring-1 ring-inset ring-white/15">{APP_NAME.charAt(0)}</span>
-              {APP_NAME}
-            </Link>
-            <p className="mt-4 max-w-xs text-sm leading-6 text-white/60">Helping employers across Pakistan find the right person for the job, by skill.</p>
-            <ul className="mt-5 space-y-2 text-sm text-white/60">
-              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-gold" /> Free for workers, always</li>
-              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-gold" /> Only employers can search worker profiles</li>
-              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-gold" /> Contact details stay hidden until an employer unlocks them</li>
+            <Link href="/" className="inline-flex rounded-lg" aria-label={`${APP_NAME} home`}><Logo tone="white" /></Link>
+            <p className="mt-3 text-sm font-medium text-white">Skills first. Connect directly.</p>
+            <p className="mt-2 max-w-xs text-sm leading-6 text-white/75">Helping employers across Pakistan find the right person for the job, by skill.</p>
+            <ul className="mt-5 space-y-2 text-sm text-white/75">
+              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-accent" /> Free for workers, always</li>
+              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-accent" /> Only employers can search worker profiles</li>
+              <li className="flex items-center gap-2"><Icon name="check" className="h-4 w-4 text-accent" /> Contact details stay hidden until an employer unlocks them</li>
             </ul>
           </div>
           {footerColumns.map((column) => (
             <nav key={column.title} aria-label={column.title}>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-white">{column.title}</h3>
+              <h3 className="text-sm font-semibold text-white">{column.title}</h3>
               <ul className="mt-4 space-y-2.5 text-sm">
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="text-white/60 transition hover:text-white">{link.label}</Link>
+                    <Link href={link.href} className="text-white/75 transition hover:text-white hover:underline">{link.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -118,7 +117,7 @@ export function SiteFooter() {
           ))}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-white/10 py-6 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-white/15 py-6 text-[13px] text-white/70 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} {APP_NAME}. All rights reserved.</p>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/terms" className="hover:text-white">Terms of Service</Link>

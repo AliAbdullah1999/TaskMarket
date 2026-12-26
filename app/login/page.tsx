@@ -31,7 +31,7 @@ export default async function LoginPage(props: PageProps<"/login">) {
         <p className="text-right text-sm">
           <Link href="/forgot-password" className="font-semibold text-brand hover:underline">Forgot your password?</Link>
         </p>
-        <SubmitButton className="min-h-13 w-full text-base" pendingLabel="Logging in…">
+        <SubmitButton className="!min-h-12 w-full text-[15px]" pendingLabel="Logging in…">
           Log in
           <Icon name="arrow-right" className="h-5 w-5" />
         </SubmitButton>

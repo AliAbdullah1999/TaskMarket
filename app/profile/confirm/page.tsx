@@ -19,7 +19,7 @@ export default async function ConfirmProfilePage(props: PageProps<"/profile/conf
   return (
     <main className="mx-auto w-full max-w-xl px-5 py-16 sm:px-8">
       <Card className="sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">{APP_NAME}</p>
+        <p className="text-xs font-semibold text-brand">{APP_NAME}</p>
         {state ? (
           <>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">Is your profile still correct?</h1>

@@ -76,7 +76,7 @@ export function SignupForm({ role }: { role: SignupRole }) {
         </span>
       </label>
 
-      <SubmitButton className="min-h-13 w-full text-base" pendingLabel="Creating account…">
+      <SubmitButton className="!min-h-12 w-full text-[15px]" pendingLabel="Creating account…">
         Create account
         <Icon name="arrow-right" className="h-5 w-5" />
       </SubmitButton>

@@ -25,15 +25,15 @@ export default async function SavedWorkersPage(props: PageProps<"/saved">) {
   const activeFolder = folders.find((folder) => folder.id === folderId);
   const compareIds = result.items.flatMap((item) => (item.profile ? [item.profile.id] : [])).slice(0, 5);
   const folderLink = (id: string, label: string, count: number) => (
-    <Link href={id ? `/saved?folder=${id}` : "/saved"} aria-current={folderId === id ? "page" : undefined} className={`flex min-h-10 items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium ${folderId === id ? "bg-brand-soft text-brand-ink" : "text-slate-700 hover:bg-slate-50"}`}>
+    <Link href={id ? `/saved?folder=${id}` : "/saved"} aria-current={folderId === id ? "page" : undefined} className={`flex min-h-10 items-center justify-between gap-3 rounded-lg px-3 text-sm font-medium ${folderId === id ? "bg-brand-soft text-brand-ink" : "text-slate-700 hover:bg-surface-muted"}`}>
       <span className="truncate">{label}</span><span className="text-xs tabular-nums text-slate-500">{count}</span>
     </Link>
   );
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
+    <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-8 lg:py-10">
       <PageHeader eyebrow="Saved workers" title="Your shortlist" description="Workers you saved, organised in your own folders, with your private notes. Only your account can see this page; workers are never told they were saved." />
-      <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
         <aside className="space-y-4">
           <Card className="p-4">
             <nav aria-label="Folders" className="space-y-1">
@@ -41,7 +41,7 @@ export default async function SavedWorkersPage(props: PageProps<"/saved">) {
               {folders.map((folder) => <div key={folder.id}>{folderLink(folder.id, folder.name, folder.count)}</div>)}
               {unfiled ? folderLink("none", "No folder", unfiled) : null}
             </nav>
-            <ActionForm action={createFolderAction} resetOnSuccess className="mt-4 border-t border-slate-100 pt-4">
+            <ActionForm action={createFolderAction} resetOnSuccess className="mt-4 border-t border-line pt-4">
               <label className="block text-xs font-semibold text-slate-700" htmlFor="new-folder">New folder</label>
               <div className="mt-1.5 flex gap-2">
                 <input id="new-folder" name="name" required maxLength={FOLDER_NAME_MAX} placeholder="e.g. Site A crew" className={`${inputClass} min-w-0`} />
@@ -85,8 +85,8 @@ export default async function SavedWorkersPage(props: PageProps<"/saved">) {
                       <div className="min-w-0">
                         {item.profile ? (
                           <>
-                            <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-slate-400">{item.unlockedName ?? `Worker ${workerRef(item.profile.id)}`}</p>
-                            <h2 className="mt-1 text-lg font-semibold text-slate-900"><Link href={`/candidates/${item.profile.id}`} className="hover:text-brand">{redactContact(item.profile.headline) ?? "Worker profile"}</Link></h2>
+                            <p className={item.unlockedName ? "text-sm font-medium text-slate-600" : "font-mono text-xs text-slate-500"}>{item.unlockedName ?? `Worker ${workerRef(item.profile.id)}`}</p>
+                            <h2 className="mt-1 text-[17px] font-semibold text-slate-950"><Link href={`/candidates/${item.profile.id}`} className="hover:text-brand">{redactContact(item.profile.headline) ?? "Worker profile"}</Link></h2>
                             <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-slate-600">
                               <span className="inline-flex items-center gap-1.5"><Icon name="pin" className="h-4 w-4 text-slate-400" />{item.profile.user.city ?? "Location not set"}</span>
                               {item.profile.experienceYears !== null ? <span>{item.profile.experienceYears} {item.profile.experienceYears === 1 ? "year" : "years"}</span> : null}
@@ -102,11 +102,11 @@ export default async function SavedWorkersPage(props: PageProps<"/saved">) {
                       </div>
                       <div className="flex flex-col items-end gap-2">
                         {item.unlockedName ? <Badge tone="green">Unlocked</Badge> : null}
-                        <span className="text-xs text-slate-500">Saved {formatDate(item.savedAt)}</span>
+                        <span className="text-[13px] text-slate-500">Saved {formatDate(item.savedAt)}</span>
                       </div>
                     </div>
                     {item.profileId ? (
-                      <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
+                      <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
                         <ActionForm action={moveWorkerAction} className="flex flex-wrap items-end gap-2">
                           <input type="hidden" name="profileId" value={item.profileId} />
                           <label className="block">
@@ -125,16 +125,16 @@ export default async function SavedWorkersPage(props: PageProps<"/saved">) {
                       </div>
                     ) : null}
                     {item.profileId ? (
-                      <details className="mt-4 rounded-xl border border-line" open={item.notes.length > 0}>
+                      <details className="mt-4 rounded-lg border border-line bg-surface-muted" open={item.notes.length > 0}>
                         <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold text-slate-800">Private notes ({item.notes.length})</summary>
                         <div className="border-t border-line p-4">
                           {item.notes.length ? (
                             <ul className="mb-4 space-y-2.5">
                               {item.notes.map((note) => (
-                                <li key={note.id} className="rounded-lg bg-surface-muted p-3">
+                                <li key={note.id} className="rounded-lg border border-line bg-surface p-3">
                                   <p className="whitespace-pre-line text-sm leading-6 text-slate-800">{note.body}</p>
                                   <div className="mt-1 flex items-center justify-between gap-3">
-                                    <span className="text-xs text-slate-500">{formatDate(note.createdAt, true)}</span>
+                                    <span className="text-[13px] text-slate-500">{formatDate(note.createdAt, true)}</span>
                                     <ActionForm action={deleteNoteAction}><input type="hidden" name="noteId" value={note.id} /><button type="submit" className="text-xs font-semibold text-rose-700 hover:underline">Delete</button></ActionForm>
                                   </div>
                                 </li>

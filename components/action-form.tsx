@@ -56,8 +56,8 @@ export function FormMessage({ state }: { state: ActionState }) {
   return (
     <p
       role={state.error ? "alert" : "status"}
-      className={`mt-3 rounded-lg px-3 py-2 text-sm ${
-        state.error ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-brand"
+      className={`mt-3 rounded-lg border px-3.5 py-2.5 text-sm font-medium leading-6 ${
+        state.error ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-900"
       }`}
     >
       {state.error ?? state.success}
@@ -79,15 +79,15 @@ export function SubmitButton({
   const pending = useContext(PendingContext);
   const styles = {
     primary: "bg-brand text-white hover:bg-brand-strong",
-    secondary: "border border-slate-300 bg-surface text-slate-900 hover:border-brand hover:text-brand",
+    secondary: "border border-brand/45 bg-surface text-brand hover:border-brand hover:bg-brand-soft",
     danger: "border border-rose-200 bg-surface text-rose-700 hover:bg-rose-50",
-    dark: "bg-ink text-white hover:bg-brand",
+    dark: "bg-brand text-white hover:bg-brand-strong",
   }[variant];
   return (
     <button
       type="submit"
       disabled={pending}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${styles} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${styles} ${className}`}
     >
       {pending ? (pendingLabel ?? "Working…") : children}
     </button>
@@ -111,7 +111,7 @@ export function ConfirmSubmitButton({
   const id = useId();
   const pending = useContext(PendingContext);
   const confirmStyles = variant === "danger"
-    ? "bg-rose-700 text-white hover:bg-rose-800"
+    ? "bg-rose-600 text-white hover:bg-rose-700"
     : "bg-brand text-white hover:bg-brand-strong";
 
   return (
@@ -123,7 +123,7 @@ export function ConfirmSubmitButton({
         className={`inline-flex min-h-11 items-center justify-center rounded-lg border px-5 py-2.5 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${
           variant === "danger"
             ? "border-rose-200 bg-surface text-rose-700 hover:bg-rose-50"
-            : "border-slate-200 bg-surface text-slate-700 hover:bg-slate-50"
+            : "border-line bg-surface text-slate-700 hover:bg-surface-muted"
         }`}
       >
         {children}
@@ -132,7 +132,7 @@ export function ConfirmSubmitButton({
         ref={dialogRef}
         aria-labelledby={`${id}-title`}
         aria-describedby={`${id}-message`}
-        className="m-auto w-[min(92vw,28rem)] rounded-lg border border-slate-200 bg-surface p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/40"
+        className="m-auto w-[min(92vw,28rem)] rounded-[16px] border border-line bg-surface p-0 text-slate-900 shadow-raised backdrop:bg-slate-950/40"
       >
         <div className="p-6">
           <h2 id={`${id}-title`} className="text-lg font-semibold">{title}</h2>
@@ -141,7 +141,7 @@ export function ConfirmSubmitButton({
             <button
               type="button"
               onClick={() => dialogRef.current?.close()}
-              className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-10 items-center rounded-lg border border-line px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-surface-muted"
             >
               Cancel
             </button>

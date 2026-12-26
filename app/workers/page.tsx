@@ -28,7 +28,7 @@ export default function WorkersPage() {
         image={PHOTOS.electrician}
         note="Free for workers, always. You decide who you work for."
       >
-        <PrimaryLink href="/signup/worker">Register as a worker</PrimaryLink>
+        <PrimaryLink href="/signup/worker">Create a free worker profile</PrimaryLink>
         <SecondaryLink href="/how-it-works#workers">See the steps</SecondaryLink>
       </MarketingHero>
 
@@ -37,10 +37,10 @@ export default function WorkersPage() {
       </MarketingSection>
 
       <section className="bg-surface-sunken">
-        <div className={`${sectionPad} grid items-center gap-12 lg:grid-cols-2`}>
+        <div className={`${sectionPad} grid items-center gap-10 lg:grid-cols-2 lg:gap-14`}>
           <div>
             <h2 className={h2Class}>A profile that gets found</h2>
-            <p className="mt-4 text-lg leading-[1.6] text-slate-600">Employers search by skill, so the words on your profile are what bring them to you.</p>
+            <p className="mt-3 text-[17px] leading-[1.6] text-slate-600">Employers search by skill, so the words on your profile are what bring them to you.</p>
             <div className="mt-8">
               <CheckList
                 items={[
@@ -53,21 +53,21 @@ export default function WorkersPage() {
               />
             </div>
           </div>
-          <PhotoFrame photo={PHOTOS.handshake} className="aspect-[16/11] rounded-2xl shadow-card" />
+          <PhotoFrame photo={PHOTOS.handshake} className="aspect-[16/11] rounded-3xl border border-line" />
         </div>
       </section>
 
       <MarketingSection title="Stay safe" intro="A few rules that protect you when an employer gets in touch.">
         <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
           <div className="space-y-6">
-            <div className="rounded-2xl bg-ink p-7 text-white shadow-raised sm:p-9">
-              <p className="inline-flex items-center gap-2.5 text-sm font-semibold text-gold"><Icon name="lock" className="h-5 w-5" />The one rule that matters most</p>
-              <h3 className="mt-4 text-2xl font-semibold tracking-tight">Never pay for a job</h3>
-              <p className="mt-3 leading-[1.6] text-white/80">
-                {APP_NAME} is free for workers. No genuine employer will ask you for money for a job, an interview, a uniform, a registration or an introduction. If anyone does, do not pay, and <Link href="/contact" className="font-semibold text-white underline">report it to us</Link>.
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 sm:p-8">
+              <p className="inline-flex items-center gap-2.5 text-sm font-semibold text-amber-800"><Icon name="alert" className="h-5 w-5" />The one rule that matters most</p>
+              <h3 className="mt-3 text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Never pay for a job</h3>
+              <p className="mt-2 leading-[1.6] text-slate-700">
+                {APP_NAME} is free for workers. No genuine employer will ask you for money for a job, an interview, a uniform, a registration or an introduction. If anyone does, do not pay, and <Link href="/contact" className="font-semibold text-brand underline">report it to us</Link>.
               </p>
             </div>
-            <div className={`${cardClass} p-7 sm:p-9`}>
+            <div className={`${cardClass} p-6 sm:p-8`}>
               <CheckList
                 items={[
                   "Ask the employer who they are and what the work is before you agree to meet",
@@ -78,7 +78,7 @@ export default function WorkersPage() {
               />
             </div>
           </div>
-          <PhotoFrame photo={PHOTOS.phone} className="aspect-[4/3] rounded-2xl shadow-card" sizes="(min-width: 1024px) 416px, 100vw" />
+          <PhotoFrame photo={PHOTOS.phone} className="aspect-[4/3] rounded-3xl border border-line" sizes="(min-width: 1024px) 416px, 100vw" />
         </div>
         <p className="mt-12 border-t border-line pt-6 text-sm text-slate-600">
           More answers are in the <Link href="/faq#workers" className="font-semibold text-brand hover:underline">worker questions</Link>. How we handle your information is in the <Link href="/privacy" className="font-semibold text-brand hover:underline">Privacy Policy</Link>.

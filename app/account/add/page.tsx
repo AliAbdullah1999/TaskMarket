@@ -18,11 +18,11 @@ export default async function AddAccountPage() {
   const employer = role === "EMPLOYER";
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:px-8 lg:py-14">
+    <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-8 lg:py-10">
       <PageHeader
         eyebrow="Account"
         title={employer ? "Add an employer account" : "Add a worker account"}
-        description={employer ? "Post jobs and manage applicants with the same email and password you use now." : "Build a profile and apply for jobs with the same email and password you use now."}
+        description={employer ? "Search for workers and unlock contacts with the same email and password you use now." : "Create a worker profile that employers can find, with the same email and password you use now."}
       />
       <Card>
         <Notice className="mb-5">

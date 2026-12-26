@@ -7,6 +7,7 @@ import { switchAccount } from "@/app/actions/account";
 import { logout } from "@/app/actions/auth";
 import { Avatar, Icon } from "@/components/ui";
 import { NavBadge } from "@/components/workspace-sidebar";
+import { initials } from "@/lib/format";
 import { activeHref, groupNavigation, type NavItem } from "@/lib/navigation";
 
 export type AccountSummary = { fullName: string; email: string; role: string; links: { href: string; label: string }[]; /** The person's other account on this email: switch to it, or offer to add it. */ other: { exists: boolean; label: string; detail: string } | null };
@@ -39,21 +40,21 @@ function AccountMenu({ account }: { account: AccountSummary }) {
         aria-expanded={open}
         aria-controls="account-menu"
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-11 items-center gap-2.5 rounded-full border border-line bg-surface py-1 pl-1 pr-3 text-left hover:border-slate-300 hover:bg-surface-muted"
+        className="flex min-h-11 items-center gap-2.5 rounded-full py-1 pl-1 pr-3 text-left hover:bg-brand-soft aria-expanded:bg-brand-soft"
       >
-        <Avatar name={account.fullName} size="xs" />
+        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-deep text-xs font-semibold text-white">{initials(account.fullName)}</span>
         <span className="max-w-40 leading-tight">
-          <span className="block truncate text-[13px] font-semibold text-slate-900">{account.fullName}</span>
-          <span className="block text-[11px] text-slate-500">{account.role}</span>
+          <span className="block truncate text-sm font-semibold text-slate-900">{account.fullName}</span>
+          <span className="block text-xs text-slate-500">{account.role}</span>
         </span>
         <Icon name="chevron-down" className={`h-4 w-4 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
         <span className="sr-only">Account menu</span>
       </button>
       {/* Always rendered, so log out is reachable before the page's scripts have loaded. */}
-      <div id="account-menu" hidden={!open} className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-xl border border-line bg-surface shadow-menu">
+      <div id="account-menu" hidden={!open} className="absolute right-0 top-full z-40 mt-2 w-64 overflow-hidden rounded-2xl border border-line bg-surface shadow-menu">
         <div className="border-b border-line px-4 py-3">
           <p className="truncate text-sm font-semibold text-slate-900">{account.fullName}</p>
-          <p className="mt-0.5 truncate text-xs text-slate-500">{account.email}</p>
+          <p className="mt-0.5 truncate text-[13px] text-slate-500">{account.email}</p>
         </div>
         <nav aria-label="Account" className="p-1.5">
           {account.links.map((link) => (
@@ -68,13 +69,13 @@ function AccountMenu({ account }: { account: AccountSummary }) {
               <form action={switchAccount}>
                 <button type="submit" className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-surface-sunken">
                   <span className="text-sm font-medium text-slate-800">{account.other.label}</span>
-                  <span className="truncate text-xs text-slate-500">{account.other.detail}</span>
+                  <span className="truncate text-[13px] text-slate-500">{account.other.detail}</span>
                 </button>
               </form>
             ) : (
               <Link href="/account/add" onClick={() => setOpen(false)} className="flex flex-col rounded-lg px-3 py-2 hover:bg-surface-sunken">
                 <span className="text-sm font-medium text-slate-800">{account.other.label}</span>
-                <span className="text-xs text-slate-500">{account.other.detail}</span>
+                <span className="text-[13px] text-slate-500">{account.other.detail}</span>
               </Link>
             )}
           </div>
@@ -98,6 +99,7 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
   // Guests see their links from md up: on a second row until lg, where they fit beside the logo and the sign-in buttons.
   const menuBreakpoint = authenticated ? "lg:hidden" : "md:hidden";
   const waiting = links.reduce((sum, link) => sum + (link.badge ?? 0), 0);
+  const inbox = authenticated ? links.find((link) => link.href === "/notifications") : undefined;
 
   return (
     <>
@@ -108,7 +110,7 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
               key={link.href}
               href={link.href}
               aria-current={current === link.href ? "page" : undefined}
-              className="whitespace-nowrap rounded-lg px-3 py-2 hover:bg-slate-100 xl:px-3.5 hover:text-slate-950 aria-[current=page]:bg-brand-soft aria-[current=page]:text-brand-ink"
+              className="whitespace-nowrap rounded-lg px-3 py-2 text-slate-700 hover:text-brand xl:px-3.5 aria-[current=page]:font-semibold aria-[current=page]:text-brand"
             >
               {link.label}
             </Link>
@@ -117,17 +119,22 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
       ) : <div aria-hidden="true" className="hidden md:block" />}
 
       <div className="flex items-center justify-end gap-2">
+        {inbox ? (
+          <Link href={inbox.href} aria-label={inbox.badge ? `Notifications, ${inbox.badge} unread` : "Notifications"} className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-slate-600 hover:bg-brand-soft hover:text-brand">
+            <Icon name="bell" className="h-5 w-5" />
+            {inbox.badge ? <span aria-hidden="true" className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-rose-600 ring-2 ring-white" /> : null}
+          </Link>
+        ) : null}
         <div className="hidden items-center gap-2 md:flex">
           {account ? (
             <AccountMenu account={account} />
           ) : (
             <>
-              <Link href="/login" className="rounded-lg px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+              <Link href="/login" className="inline-flex min-h-10 items-center rounded-lg border border-brand/45 bg-surface px-4 py-2 text-sm font-semibold text-brand hover:border-brand hover:bg-brand-soft">
                 Log in
               </Link>
-              <Link href="/signup" className="inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold bg-brand text-white hover:bg-brand-strong">
-                Join now
-                <Icon name="arrow-right" className="h-4 w-4" />
+              <Link href="/signup" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-strong">
+                Sign up
               </Link>
             </>
           )}
@@ -135,7 +142,7 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
 
         <button
           type="button"
-          className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-surface text-slate-700 hover:bg-slate-50 ${menuBreakpoint}`}
+          className={`relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-surface text-slate-700 hover:bg-surface-muted ${menuBreakpoint}`}
           aria-label={open ? "Close navigation menu" : "Open navigation menu"}
           aria-expanded={open}
           aria-controls="mobile-site-navigation"
@@ -156,13 +163,13 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
                 <Avatar name={account.fullName} size="sm" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-slate-900">{account.fullName}</p>
-                  <p className="truncate text-xs text-slate-500">{account.email}</p>
+                  <p className="truncate text-[13px] text-slate-500">{account.email}</p>
                 </div>
               </div>
             ) : null}
             {groupNavigation(links).map((section, index) => (
               <div key={section.title ?? index} className="grid gap-1">
-                {section.title ? <p className={`px-4 text-[11px] font-semibold uppercase tracking-wider text-slate-400 ${index ? "mt-3" : ""}`}>{section.title}</p> : null}
+                {section.title ? <p className={`px-4 text-xs font-semibold text-slate-500 ${index ? "mt-3" : ""}`}>{section.title}</p> : null}
                 {section.items.map((link) => (
                   <Link
                     key={link.href}
@@ -183,30 +190,30 @@ export function SiteNavigation({ links, account }: { links: NavItem[]; account: 
               <form action={switchAccount}>
                 <button type="submit" className="flex w-full flex-col rounded-lg px-3 py-2 text-left hover:bg-surface-sunken">
                   <span className="text-sm font-medium text-slate-800">{account.other.label}</span>
-                  <span className="truncate text-xs text-slate-500">{account.other.detail}</span>
+                  <span className="truncate text-[13px] text-slate-500">{account.other.detail}</span>
                 </button>
               </form>
             ) : (
               <Link href="/account/add" onClick={() => setOpen(false)} className="flex flex-col rounded-lg px-3 py-2 hover:bg-surface-sunken">
                 <span className="text-sm font-medium text-slate-800">{account.other.label}</span>
-                <span className="text-xs text-slate-500">{account.other.detail}</span>
+                <span className="text-[13px] text-slate-500">{account.other.detail}</span>
               </Link>
             )}
           </div>
         ) : null}</div> : null}
             {authenticated ? (
               <form action={logout} className="border-t border-line pt-2 md:hidden">
-                <button type="submit" className="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                <button type="submit" className="w-full rounded-lg px-4 py-3 text-left text-sm font-semibold text-slate-600 hover:bg-surface-sunken">
                   Log out
                 </button>
               </form>
             ) : (
               <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
-                <Link href="/login" onClick={() => setOpen(false)} className="rounded-lg border border-slate-200 bg-surface px-4 py-3 text-center text-sm font-semibold text-slate-700">
+                <Link href="/login" onClick={() => setOpen(false)} className="rounded-lg border border-line bg-surface px-4 py-3 text-center text-sm font-semibold text-slate-700">
                   Log in
                 </Link>
                 <Link href="/signup" onClick={() => setOpen(false)} className="rounded-lg bg-brand px-4 py-3 text-center text-sm font-semibold text-white">
-                  Join now
+                  Sign up
                 </Link>
               </div>
             )}

@@ -5,7 +5,7 @@ import { addNoteAction, deleteNoteAction, moveWorkerAction } from "@/app/actions
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { SaveWorkerButton } from "@/components/save-worker";
 import { UnlockPanel } from "@/components/unlock-panel";
-import { Card, Icon, inputClass, labelClass } from "@/components/ui";
+import { Badge, Card, Icon, buttonClass, buttonSize, inputClass, labelClass } from "@/components/ui";
 import { WorkerBadges, workerFacts } from "@/components/worker-facts";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -63,55 +63,60 @@ export default async function WorkerProfilePage(props: PageProps<"/candidates/[i
   ];
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 lg:py-14">
-      <Link href={contact ? "/contacts" : "/candidates"} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:text-brand-strong">← {contact ? "Back to unlocked contacts" : "Back to search"}</Link>
-      <div className="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Card className="sm:p-8">
-          <div className="flex items-center gap-4">
-            <span aria-hidden="true" className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Icon name="user" className="h-7 w-7" /></span>
-            <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">{contact ? contact.fullName : `Worker ${workerRef(candidate.id)}`}</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-950">{redactContact(candidate.headline) ?? "Worker profile"}</h1>
-              <p className="mt-1 text-sm text-slate-600">
-                {hireTypeLabels[candidate.workType].worker} · {candidate.user.city ?? "Location not set"}
-                {candidate.experienceYears !== null ? ` · ${candidate.experienceYears} ${candidate.experienceYears === 1 ? "year" : "years"} of experience` : ""}
-              </p>
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 lg:py-8">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+        <Link href={contact ? "/contacts" : "/candidates"} className="inline-flex min-h-10 items-center font-semibold text-brand hover:underline">{contact ? "Unlocked contacts" : "Find workers"}</Link>
+        <span aria-hidden="true">/</span>
+        <span className="font-mono text-[13px]">Worker {workerRef(candidate.id)}</span>
+      </nav>
+      <div className="mt-3 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_368px]">
+        <Card className="!p-0">
+          <header className="p-5 sm:p-7">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <p className="text-sm font-medium text-slate-600">{contact ? contact.fullName : <span className="inline-flex items-center gap-1.5"><Icon name="lock" className="text-slate-400" />Name shown after unlock</span>}</p>
+              <Badge tone={candidate.workType === "SALARIED" ? "blue" : "slate"}>{hireTypeLabels[candidate.workType].worker}</Badge>
             </div>
-          </div>
-          <div className="mt-5"><WorkerBadges candidate={candidate} signals={signals.get(id)} now={now} /></div>
+            <h1 className="mt-2 text-[26px] font-semibold leading-tight tracking-tight text-slate-950 sm:text-[30px]">{redactContact(candidate.headline) ?? "Worker profile"}</h1>
+            <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] text-slate-700">
+              <span className="inline-flex items-center gap-1.5"><Icon name="pin" className="text-slate-400" />{candidate.user.city ?? "Location not set"}</span>
+              {candidate.experienceYears !== null ? <span className="inline-flex items-center gap-1.5"><Icon name="briefcase" className="text-slate-400" />{candidate.experienceYears} {candidate.experienceYears === 1 ? "year" : "years"} of experience</span> : null}
+            </p>
+            <div className="mt-4"><WorkerBadges candidate={candidate} signals={signals.get(id)} now={now} /></div>
+          </header>
+          <div className="px-5 pb-5 sm:px-7 sm:pb-7">
           {candidate.skills.length ? (
-            <section className="mt-8">
-              <h2 className="text-lg font-semibold text-slate-950">Skills</h2>
+            <section className="border-t border-line pt-6">
+              <h2 className="text-base font-semibold text-slate-950">Skills</h2>
               <div className="mt-3 flex flex-wrap gap-2">
-                {candidate.skills.map((skill) => <span key={skill} className="rounded-full bg-surface-sunken px-3 py-1.5 text-sm font-medium text-slate-700">{redactContact(skill)}</span>)}
+                {candidate.skills.map((skill) => <span key={skill} className="rounded-md bg-surface-sunken px-2.5 py-1 text-sm font-medium text-slate-700">{redactContact(skill)}</span>)}
               </div>
             </section>
           ) : null}
           {candidate.summary ? (
-            <section className="mt-8">
-              <h2 className="text-lg font-semibold text-slate-950">Experience and background</h2>
-              <p className="mt-3 whitespace-pre-line leading-7 text-slate-700">{redactContact(candidate.summary)}</p>
+            <section className="mt-6 border-t border-line pt-6">
+              <h2 className="text-base font-semibold text-slate-950">Experience and background</h2>
+              <p className="mt-3 max-w-prose whitespace-pre-line text-[15px] leading-7 text-slate-700">{redactContact(candidate.summary)}</p>
             </section>
           ) : null}
-          <section className="mt-8">
-            <h2 className="text-lg font-semibold text-slate-950">Details</h2>
-            <dl className="mt-3 divide-y divide-slate-100 text-sm">
+          <section className="mt-6 border-t border-line pt-6">
+            <h2 className="text-base font-semibold text-slate-950">Details</h2>
+            <dl className="mt-2 grid gap-x-8 text-sm sm:grid-cols-2">
               {rows.filter((row): row is [string, string] => row[1] !== null).map(([label, value]) => (
-                <div key={label} className="grid gap-1 py-2.5 sm:grid-cols-[180px_minmax(0,1fr)]">
-                  <dt className="font-medium text-slate-500">{label}</dt>
-                  <dd className="text-slate-800">{value}</dd>
+                <div key={label} className="border-b border-line py-3">
+                  <dt className="text-[13px] font-medium text-slate-500">{label}</dt>
+                  <dd className="mt-0.5 text-slate-900">{value}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-2 text-xs leading-5 text-slate-500">Availability, pay and preferences are what the worker told us. A “checked” badge means our team reviewed it by hand.</p>
+            <p className="mt-3 text-[13px] leading-5 text-slate-500">Availability, pay and preferences are what the worker told us. A “checked” badge means our team reviewed it by hand.</p>
           </section>
           {portfolio.length ? (
-            <section className="mt-8">
-              <h2 className="text-lg font-semibold text-slate-950">Portfolio</h2>
+            <section className="mt-6 border-t border-line pt-6">
+              <h2 className="text-base font-semibold text-slate-950">Portfolio</h2>
               {photos.length ? (
                 <ul className="mt-3 grid gap-4 sm:grid-cols-2">
                   {photos.map((item) => (
-                    <li key={item.id} className="overflow-hidden rounded-xl border border-line">
+                    <li key={item.id} className="overflow-hidden rounded-2xl border border-line">
                       <a href={`/candidates/${id}/portfolio/${item.id}`} target="_blank" rel="noopener noreferrer">
                         {/* Served by an authorised route with no caching, so the plain element is used on purpose. */}
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -119,36 +124,37 @@ export default async function WorkerProfilePage(props: PageProps<"/candidates/[i
                       </a>
                       <div className="p-3">
                         <p className="text-sm font-semibold text-slate-900">{redactContact(item.label)}</p>
-                        <p className="mt-0.5 text-xs text-slate-500">{documentCategoryLabels[item.category]}{item.trade ? ` · ${redactContact(item.trade)}` : ""}</p>
-                        {item.description ? <p className="mt-1.5 text-xs leading-5 text-slate-600">{redactContact(item.description)}</p> : null}
+                        <p className="mt-0.5 text-[13px] text-slate-500">{documentCategoryLabels[item.category]}{item.trade ? ` · ${redactContact(item.trade)}` : ""}</p>
+                        {item.description ? <p className="mt-1.5 text-[13px] leading-5 text-slate-600">{redactContact(item.description)}</p> : null}
                       </div>
                     </li>
                   ))}
                 </ul>
               ) : null}
               {files.length ? (
-                <ul className="mt-4 divide-y divide-slate-100 rounded-xl border border-line">
+                <ul className="mt-4 divide-y divide-line rounded-2xl border border-line">
                   {files.map((item) => (
                     <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3.5">
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold text-slate-900">{redactContact(item.label)}</span>
-                        <span className="block text-xs text-slate-500">{documentCategoryLabels[item.category]}{item.trade ? ` · ${redactContact(item.trade)}` : ""}</span>
+                        <span className="block text-[13px] text-slate-500">{documentCategoryLabels[item.category]}{item.trade ? ` · ${redactContact(item.trade)}` : ""}</span>
                       </span>
-                      <a href={`/candidates/${id}/portfolio/${item.id}`} className="inline-flex min-h-10 items-center rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50">Download</a>
+                      <a href={`/candidates/${id}/portfolio/${item.id}`} className={`${buttonClass.secondary} ${buttonSize.sm}`}>Download</a>
                     </li>
                   ))}
                 </ul>
               ) : null}
-              {!contact ? <p className="mt-2 text-xs leading-5 text-slate-500">The worker may share more documents with employers who unlock their contact details.</p> : null}
+              {!contact ? <p className="mt-2 text-[13px] leading-5 text-slate-500">The worker may share more documents with employers who unlock their contact details.</p> : null}
             </section>
           ) : null}
-          <p className="mt-8 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">Profile updated {formatDate(candidate.updatedAt)} · {facts.freshness}.{contact ? "" : " The worker's name and contact details are shown after you unlock them."}</p>
+          <p className="mt-6 border-t border-line pt-4 text-[13px] leading-5 text-slate-500">Profile updated {formatDate(candidate.updatedAt)} · {facts.freshness}.{contact ? "" : " The worker's name and contact details are shown after you unlock them."}</p>
+          </div>
         </Card>
-        <div className="space-y-6">
+        <div className="space-y-5 lg:sticky lg:top-24">
           <UnlockPanel profileId={candidate.id} unlock={unlock} contact={contact} payOnline={onlinePaymentEnabled()} paymentInstructions={process.env.PAYMENT_INSTRUCTIONS?.trim()} workType={candidate.workType} fee={fee} replaceable={replaceable} />
           <Card className="p-5">
             <h2 className="text-base font-semibold text-slate-950">Your shortlist</h2>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Saved workers, folders and notes are private to your account. The worker is not told.</p>
+            <p className="mt-1 text-[13px] leading-5 text-slate-500">Saved workers, folders and notes are private to your account. The worker is not told.</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <SaveWorkerButton profileId={candidate.id} saved={Boolean(saved)} />
               <Link href={`/candidates/compare?ids=${candidate.id}`} className="text-sm font-semibold text-brand hover:underline">Compare</Link>
@@ -184,7 +190,7 @@ export default async function WorkerProfilePage(props: PageProps<"/candidates/[i
                     <li key={note.id} className="rounded-lg border border-line bg-surface-muted p-3">
                       <p className="whitespace-pre-line text-sm leading-6 text-slate-800">{note.body}</p>
                       <div className="mt-1 flex items-center justify-between gap-3">
-                        <span className="text-xs text-slate-500">{formatDate(note.createdAt, true)}</span>
+                        <span className="text-[13px] text-slate-500">{formatDate(note.createdAt, true)}</span>
                         <ActionForm action={deleteNoteAction}>
                           <input type="hidden" name="noteId" value={note.id} />
                           <input type="hidden" name="profileId" value={candidate.id} />
@@ -197,7 +203,7 @@ export default async function WorkerProfilePage(props: PageProps<"/candidates/[i
               ) : null}
             </Card>
           ) : null}
-          <p className="px-1 text-xs leading-5 text-slate-500">Something wrong with this profile? <Link href={`/reports?worker=${candidate.id}`} className="font-semibold text-brand hover:underline">Report it to our team</Link>.</p>
+          <p className="px-1 text-[13px] leading-5 text-slate-500">Something wrong with this profile? <Link href={`/reports?worker=${candidate.id}`} className="font-semibold text-brand hover:underline">Report it to our team</Link>.</p>
         </div>
       </div>
     </main>

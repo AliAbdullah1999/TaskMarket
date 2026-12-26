@@ -1,53 +1,108 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Every colour used by pages and components comes from here: the brand
- * green, the warm stone surfaces, the gold accent, and the `slate` scale, which is
- * redefined below as warm charcoal neutrals so text and borders match the stone
- * background. Status colours (emerald, amber, rose, sky) are Tailwind's own and are
- * used only by badges and notices.
+ * Design tokens (docs/branding/02-design-tokens-and-component-system.md).
+ *
+ * Every colour, radius and shadow used by pages and components comes from here. The
+ * interface is light: white surfaces on a near-white page, one corporate blue for actions
+ * and active states, soft blue for selected navigation and information cards, navy for
+ * headings. The palette follows the owner's reference screens of 26 December 2026 (a clear
+ * corporate blue, deep navy, light blue page), in place of the green in the branding documents. The `slate` scale is redefined as the
+ * blue-grey neutrals of the brand, and the four status scales (emerald, amber, rose, sky)
+ * are redefined as the approved success, warning, error and information colours, so a
+ * badge or notice anywhere in the app uses the same pair of colours.
  */
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", "Courier New", monospace;
 
-  /* Page and surfaces: warm stone, never pure white */
-  --color-background: #f6f3ee;
-  --color-surface: #fffcf8;
-  --color-surface-muted: #faf7f2;
-  --color-surface-sunken: #efeae2;
-  --color-line: #e8e2d9;
-  --color-ink: #132a24;
+  /* Page and surfaces */
+  --color-background: #f3f6fb; /* page */
+  --color-surface: #ffffff; /* cards, forms, panels */
+  --color-surface-muted: #f5f8fc;
+  --color-surface-sunken: #eaeff6; /* secondary sections */
+  --color-line: #e3e9f2; /* dividers and component borders */
+  --color-line-strong: #c9d4e3; /* input borders */
+  --color-foreground: #1f2a3a;
 
-  /* Brand: deep bottle green for buttons, links and active states */
-  --color-brand: #1a3c34;
-  --color-brand-strong: #14302a;
-  --color-brand-ink: #14302a;
-  --color-brand-soft: #e8eeea;
-  --color-brand-soft-strong: #d5e1da;
+  /* Brand */
+  --color-brand: #1d5fb4; /* primary actions, active states, links */
+  --color-brand-strong: #174e96; /* hover and pressed */
+  --color-brand-ink: #12294a; /* text on soft brand backgrounds */
+  --color-brand-deep: #12294a; /* deep navy: footer and strong emphasis */
+  --color-brand-soft: #eaf2fc; /* light blue: soft brand backgrounds */
+  --color-brand-soft-strong: #d5e5f8; /* soft accent */
+  --color-brand-subtle: #f4f8fd; /* highlighted sections */
+  --color-accent: #9cc2ee; /* restrained decorative accent */
+  /* Kept as a name because older components use it; it is the same deep navy as the footer. */
+  --color-ink: #12294a;
 
-  /* Accent: muted warm gold. Only for the recommended plan and key numbers. */
-  --color-gold: #b8976a;
-  --color-gold-soft: #f4ecdf;
-  --color-gold-ink: #7a5f37;
+  /* Neutrals: charcoal text, navy headings, blue-grey secondary text and borders */
+  --color-slate-50: #f5f8fc;
+  --color-slate-100: #eaeff6;
+  --color-slate-200: #e3e9f2;
+  --color-slate-300: #c9d4e3;
+  --color-slate-400: #8593a6; /* muted: icons and placeholders only, not body text */
+  --color-slate-500: #5f6f84; /* secondary text */
+  --color-slate-600: #4d5c70;
+  --color-slate-700: #38465a;
+  --color-slate-800: #293548;
+  --color-slate-900: #1f2a3a; /* primary text */
+  --color-slate-950: #12294a; /* headings: deep navy */
 
-  /* Neutrals: charcoal text (#1c1c1c), secondary text (#5c5c5c), warm grey borders */
-  --color-slate-50: #faf7f2;
-  --color-slate-100: #f1ece4;
-  --color-slate-200: #e8e2d9;
-  --color-slate-300: #d9d1c5;
-  --color-slate-400: #a09a90;
-  --color-slate-500: #736e67;
-  --color-slate-600: #5c5c5c;
-  --color-slate-700: #434240;
-  --color-slate-800: #2e2d2b;
-  --color-slate-900: #1c1c1c;
-  --color-slate-950: #1c1c1c;
+  /* Success */
+  --color-emerald-50: #e8f6ee;
+  --color-emerald-100: #d9ecdf;
+  --color-emerald-200: #c2dfcc;
+  --color-emerald-600: #1f8a5b;
+  --color-emerald-700: #19754c;
+  --color-emerald-800: #1d5842;
+  --color-emerald-900: #153e31;
+  --color-emerald-950: #153e31;
 
-  /* Depth: one soft shadow for cards, one for menus and raised panels */
-  --shadow-card: 0 4px 24px rgb(0 0 0 / 0.04);
-  --shadow-raised: 0 18px 48px -18px rgb(19 42 36 / 0.22), 0 4px 24px rgb(0 0 0 / 0.04);
-  --shadow-menu: 0 12px 32px -8px rgb(19 42 36 / 0.18), 0 2px 6px rgb(19 42 36 / 0.06);
+  /* Warning */
+  --color-amber-50: #fff5e5;
+  --color-amber-100: #fbe8c8;
+  --color-amber-200: #f2d7a6;
+  --color-amber-500: #b57b22;
+  --color-amber-600: #a56e1e;
+  --color-amber-700: #94621b;
+  --color-amber-800: #7b5116;
+  --color-amber-900: #614011;
+  --color-amber-950: #4d330e;
+
+  /* Error */
+  --color-rose-50: #fceeee;
+  --color-rose-100: #f8dddd;
+  --color-rose-200: #f0c5c5;
+  --color-rose-500: #c24848;
+  --color-rose-600: #b53b3b;
+  --color-rose-700: #a23232;
+  --color-rose-800: #882a2a;
+  --color-rose-900: #6e2222;
+  --color-rose-950: #5a1c1c;
+
+  /* Information */
+  --color-sky-50: #eaf2fc;
+  --color-sky-100: #d5e5f8;
+  --color-sky-200: #bcd5f3;
+  --color-sky-600: #1d5fb4;
+  --color-sky-700: #174e96;
+  --color-sky-800: #143f7a;
+  --color-sky-900: #12325f;
+  --color-sky-950: #12294a;
+
+  /* Radius: badges 6, inputs and buttons 8, cards 14, large panels 18 */
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+  --radius-3xl: 18px;
+
+  /* Elevation: cards sit on the light blue page with a faint border and a soft, wide shadow */
+  --shadow-card: 0 1px 2px rgb(18 41 74 / 0.04), 0 8px 24px -10px rgb(18 41 74 / 0.1);
+  --shadow-raised: 0 16px 40px -14px rgb(18 41 74 / 0.22), 0 2px 6px rgb(18 41 74 / 0.05);
+  --shadow-menu: 0 14px 32px -10px rgb(18 41 74 / 0.2), 0 2px 6px rgb(18 41 74 / 0.06);
 }
 
 html {
@@ -69,6 +124,7 @@ h1,
 h2,
 h3 {
   text-wrap: balance;
+  letter-spacing: -0.011em;
 }
 
 button,
@@ -91,12 +147,25 @@ a {
 
 ::selection {
   background: var(--color-brand-soft-strong);
-  color: var(--color-brand-strong);
+  color: var(--color-brand-ink);
 }
 
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
+}
+
+/* Loading placeholder for a block whose content is on its way. */
+.skeleton {
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

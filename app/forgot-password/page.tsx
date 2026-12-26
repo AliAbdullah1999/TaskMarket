@@ -13,7 +13,7 @@ export default async function ForgotPasswordPage() {
 
   return (
     <main className="mx-auto max-w-md px-5 py-14 sm:px-6 sm:py-20">
-      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">Account help</p>
+      <p className="text-xs font-semibold text-brand">Account help</p>
       <h1 className="mt-4 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Forgot your password?</h1>
       <p className="mt-3 leading-7 text-slate-600">Enter the email you signed up with and we will send you a link to choose a new password.</p>
 

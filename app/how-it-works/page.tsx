@@ -35,15 +35,15 @@ export default function HowItWorksPage() {
         image={PHOTOS.siteTeam}
         note="Skills first. Contact details stay private until you choose."
       >
-        <PrimaryLink href="/signup/employer">Start hiring</PrimaryLink>
-        <SecondaryLink href="/signup/worker">Register as a worker</SecondaryLink>
+        <PrimaryLink href="/signup/employer">Find skilled workers</PrimaryLink>
+        <SecondaryLink href="/signup/worker">Create a free worker profile</SecondaryLink>
       </MarketingHero>
 
       <MarketingSection id="employers" title="For employers" intro="Six steps, and you only pay a service fee for a worker you have chosen.">
-        <div className="grid items-start gap-16 lg:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_26rem]">
           <StepList steps={employerSteps} />
           <div className="hidden gap-6 lg:sticky lg:top-28 lg:grid">
-            <PhotoFrame photo={PHOTOS.siteSupervisor} className="aspect-[4/5] rounded-2xl shadow-card" sizes="416px" />
+            <PhotoFrame photo={PHOTOS.siteSupervisor} className="aspect-[4/5] rounded-3xl border border-line" sizes="416px" />
           </div>
         </div>
         <p className="mt-12 border-t border-line pt-6 text-sm text-slate-600">
@@ -59,9 +59,9 @@ export default function HowItWorksPage() {
       </MarketingSection>
 
       <MarketingSection id="workers" title="For workers" intro="Four steps, and nothing to pay at any point.">
-        <div className="grid items-start gap-16 lg:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_26rem]">
           <StepList steps={workerSteps} quiet />
-          <PhotoFrame photo={PHOTOS.phone} className="aspect-[4/3] rounded-2xl shadow-card" sizes="(min-width: 1024px) 416px, 100vw" />
+          <PhotoFrame photo={PHOTOS.phone} className="aspect-[4/3] rounded-3xl border border-line" sizes="(min-width: 1024px) 416px, 100vw" />
         </div>
         <p className="mt-12 border-t border-line pt-6 text-sm text-slate-600">
           More detail for workers is on <Link href="/workers" className="font-semibold text-brand hover:underline">For workers</Link>. Common questions are answered in the <Link href="/faq" className="font-semibold text-brand hover:underline">FAQ</Link>.

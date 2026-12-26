@@ -30,7 +30,7 @@ export default function EmployersPage() {
     <main>
       <MarketingHero
         eyebrow="For employers"
-        title="Hire on skill, not on who you know."
+        title="Find skilled people without asking around."
         intro="Search worker profiles by skill, choose the person who fits and get their contact details. Then hire them yourself, on terms the two of you agree."
         image={PHOTOS.siteSupervisor}
         note="Read every profile in full before you pay for anyone."
@@ -63,7 +63,7 @@ export default function EmployersPage() {
       </MarketingSection>
 
       <section className="bg-surface-sunken">
-        <div className={`${sectionPad} grid items-center gap-12 lg:grid-cols-2`}>
+        <div className={`${sectionPad} grid items-center gap-10 lg:grid-cols-2 lg:gap-14`}>
           <div>
             <h2 className={h2Class}>Good to know before you start</h2>
             <div className="mt-8">
@@ -73,7 +73,7 @@ export default function EmployersPage() {
                   "Pay by card where it is offered, or by bank transfer or mobile wallet",
                   "With a transfer, the plan or contact details open once our team confirms the payment",
                   "Your company details are not shown to workers or to other employers",
-                  "We do not verify workers' skills or background, so check references as you normally would",
+                  "A profile shows any checks our team has done; none is a guarantee, so check references as you normally would",
                 ]}
               />
             </div>
@@ -81,7 +81,7 @@ export default function EmployersPage() {
               See each step on <Link href="/how-it-works#employers" className="font-semibold text-brand hover:underline">How it works</Link>, or read the <Link href="/faq#employers" className="font-semibold text-brand hover:underline">employer questions</Link>.
             </p>
           </div>
-          <PhotoFrame photo={PHOTOS.team} className="aspect-[4/3] rounded-2xl shadow-card" />
+          <PhotoFrame photo={PHOTOS.team} className="aspect-[4/3] rounded-3xl border border-line" />
         </div>
       </section>
     </main>

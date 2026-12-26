@@ -33,7 +33,7 @@ const groups: { id: string; title: string; questions: Question[] }[] = [
       },
       {
         q: "Do you verify workers or employers?",
-        a: "We confirm each account's email address. We do not verify identities, skills, experience or background, or the work an employer offers. Please use your own judgement, as you would with any new contact.",
+        a: "We confirm each account's email address. A worker or an employer may also ask our team to review their documents, and the profile then shows exactly which checks were done. Most accounts carry none, and a check is not a guarantee of anyone's skills, background or the work on offer. Please use your own judgement, as you would with any new contact.",
       },
       {
         q: "Can I have both a worker account and an employer account?",
@@ -139,17 +139,17 @@ export default function FaqPage() {
         <SecondaryLink href="/how-it-works">See how it works</SecondaryLink>
       </MarketingHero>
 
-      <div className="mx-auto max-w-3xl px-5 py-20 sm:px-6 lg:py-28">
+      <div className="mx-auto max-w-3xl px-5 py-12 sm:px-6 lg:py-16">
         <nav aria-label="Question groups" className="flex flex-wrap gap-2.5 text-sm font-semibold">
           {groups.map((group) => (
-            <a key={group.id} href={`#${group.id}`} className="rounded-full bg-surface px-5 py-2.5 text-slate-700 shadow-card ring-1 ring-line/70 hover:text-brand hover:ring-brand">{group.title}</a>
+            <a key={group.id} href={`#${group.id}`} className="rounded-lg border border-line bg-surface px-4 py-2 text-slate-700 hover:border-brand hover:text-brand">{group.title}</a>
           ))}
         </nav>
 
         {groups.map((group) => (
-          <section key={group.id} id={group.id} className="mt-16 scroll-mt-24">
+          <section key={group.id} id={group.id} className="mt-12 scroll-mt-24">
             <h2 className={h2Class}>{group.title}</h2>
-            <div className="mt-8"><Accordion items={group.questions} /></div>
+            <div className="mt-5"><Accordion items={group.questions} /></div>
           </section>
         ))}
       </div>

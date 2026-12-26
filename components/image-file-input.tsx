@@ -37,7 +37,7 @@ export function ImageFileInput({ name, required, accept = "image/jpeg,image/png,
         type="file"
         required={required}
         accept={accept}
-        className="block w-full text-sm text-slate-700 file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-slate-300 file:bg-surface file:px-4 file:text-sm file:font-semibold file:text-slate-800 hover:file:border-brand"
+        className="block w-full cursor-pointer rounded-lg border border-dashed border-line-strong bg-brand-subtle p-2.5 text-sm text-slate-700 hover:border-brand file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border file:border-solid file:border-brand-soft-strong file:bg-surface file:px-4 file:text-sm file:font-semibold file:text-brand-deep hover:file:border-brand"
         onChange={async (event) => {
           const input = event.currentTarget;
           const file = input.files?.[0];
@@ -54,7 +54,7 @@ export function ImageFileInput({ name, required, accept = "image/jpeg,image/png,
           }
         }}
       />
-      {note ? <span className="mt-1 block text-xs text-slate-500">{note}</span> : null}
+      {note ? <span className="mt-1 block text-[13px] text-slate-500">{note}</span> : null}
     </span>
   );
 }

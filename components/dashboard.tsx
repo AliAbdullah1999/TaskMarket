@@ -3,17 +3,17 @@ import { Icon } from "@/components/ui";
 import { interviewModeLabels } from "@/lib/calendar";
 import { applicationStatusMeta, formatDate } from "@/lib/format";
 
-const sectionClass = "min-w-0 overflow-hidden rounded-2xl bg-surface shadow-card ring-1 ring-line/70";
+const sectionClass = "min-w-0 overflow-hidden rounded-2xl border border-line bg-surface shadow-card";
 
 export function DashboardSection({ title, description, href, cta, children }: { title: string; description?: string; href?: string; cta?: string; children: React.ReactNode }) {
   return (
     <section className={sectionClass}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
         <div>
           <h2 className="text-base font-semibold text-slate-950">{title}</h2>
-          {description ? <p className="mt-0.5 text-sm text-slate-500">{description}</p> : null}
+          {description ? <p className="mt-0.5 text-[13px] text-slate-500">{description}</p> : null}
         </div>
-        {href && cta ? <Link href={href} className="text-sm font-semibold text-brand hover:text-brand-strong">{cta} →</Link> : null}
+        {href && cta ? <Link href={href} className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-strong hover:underline">{cta}<Icon name="arrow-right" /></Link> : null}
       </div>
       {children}
     </section>
@@ -27,28 +27,29 @@ export function AttentionList({ items, emptyText }: { items: AttentionItem[]; em
   const waiting = items.filter((item) => item.count > 0);
   return (
     <section aria-labelledby="attention-heading" className={sectionClass}>
-      <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
+      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
         <h2 id="attention-heading" className="text-base font-semibold text-slate-950">Needs your attention</h2>
+        {waiting.length ? <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200">{waiting.length} {waiting.length === 1 ? "item" : "items"}</span> : null}
       </div>
       {waiting.length === 0 ? (
         <p className="flex items-center gap-2 px-5 py-5 text-sm text-slate-600 sm:px-6">
           <Icon name="check" className="h-4 w-4 text-brand" /> {emptyText}
         </p>
       ) : (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-line">
           {waiting.map((item) => (
             <li key={item.key}>
               <Link href={item.href} className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-muted sm:px-6">
                 <span
-                  className={`flex h-9 min-w-9 items-center justify-center rounded-full px-2 text-sm font-semibold tabular-nums ${item.tone === "urgent" ? "bg-rose-100 text-rose-800" : "bg-brand-soft text-brand-ink"}`}
+                  className={`flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm font-semibold tabular-nums ${item.tone === "urgent" ? "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200" : "bg-brand-soft text-brand-ink"}`}
                 >
                   {item.count}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-slate-900">{item.label}</span>
-                  <span className="block text-xs text-slate-500">{item.detail}</span>
+                  <span className="block text-[13px] text-slate-500">{item.detail}</span>
                 </span>
-                <span aria-hidden="true" className="text-slate-400">→</span>
+                <Icon name="arrow-right" className="h-4 w-4 text-slate-400" />
               </Link>
             </li>
           ))}
@@ -116,7 +117,7 @@ export function DailyColumns({ days, unit }: { days: { date: Date; count: number
           <thead><tr><th scope="col" className="py-1 font-semibold">Day</th><th scope="col" className="py-1 text-right font-semibold">{unit}</th></tr></thead>
           <tbody>
             {days.map((day) => (
-              <tr key={day.date.toISOString()} className="border-t border-slate-100"><td className="py-1">{formatDate(day.date)}</td><td className="py-1 text-right tabular-nums">{day.count}</td></tr>
+              <tr key={day.date.toISOString()} className="border-t border-line"><td className="py-1">{formatDate(day.date)}</td><td className="py-1 text-right tabular-nums">{day.count}</td></tr>
             ))}
           </tbody>
         </table>
@@ -130,15 +131,15 @@ type InterviewItem = { id: string; applicationId: string; jobTitle: string; with
 export function InterviewList({ items, emptyText }: { items: InterviewItem[]; emptyText: string }) {
   if (!items.length) return <p className="px-5 py-5 text-sm text-slate-600 sm:px-6">{emptyText}</p>;
   return (
-    <ul className="divide-y divide-slate-100">
+    <ul className="divide-y divide-line">
       {items.map((item) => (
         <li key={item.id}>
           <Link href={`/applications/${item.applicationId}`} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-surface-muted sm:px-6">
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-slate-900">{item.confirmed && item.scheduledAt ? formatDate(item.scheduledAt, true) : item.needsAnswer ? "Times proposed: your answer needed" : "Waiting for their answer"}</span>
-              <span className="block text-xs text-slate-500">{item.withName} · {item.jobTitle} · {interviewModeLabels[item.mode] ?? item.mode}</span>
+              <span className="block text-[13px] text-slate-500">{item.withName} · {item.jobTitle} · {interviewModeLabels[item.mode] ?? item.mode}</span>
             </span>
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${item.confirmed ? "bg-emerald-50 text-emerald-800" : item.needsAnswer ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${item.confirmed ? "bg-emerald-50 text-emerald-800" : item.needsAnswer ? "bg-amber-50 text-amber-800" : "bg-surface-sunken text-slate-600"}`}>
               {item.confirmed ? "Confirmed" : item.needsAnswer ? "Respond" : "Proposed"}
             </span>
           </Link>
@@ -168,5 +169,43 @@ export function ProgressChecklist({ steps, done }: { steps: { label: string; don
         ))}
       </ul>
     </div>
+  );
+}
+
+export type ActivityItem = { key: string; at: Date; icon: Parameters<typeof Icon>[0]["name"]; title: string; detail?: string; href?: string; tone?: "plain" | "good" | "waiting" | "bad" };
+
+/** A dated list of things that really happened, newest first. Each row links to its record when it has one. */
+export function ActivityFeed({ items, emptyText }: { items: ActivityItem[]; emptyText: string }) {
+  if (!items.length) return <p className="px-5 py-6 text-sm leading-6 text-slate-600 sm:px-6">{emptyText}</p>;
+  const tones = { plain: "bg-surface-sunken text-slate-600", good: "bg-emerald-50 text-emerald-700", waiting: "bg-amber-50 text-amber-700", bad: "bg-rose-50 text-rose-700" };
+  return (
+    <ol className="divide-y divide-line">
+      {items.map((item) => {
+        const row = (
+          <>
+            <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${tones[item.tone ?? "plain"]}`}><Icon name={item.icon} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-slate-900">{item.title}</span>
+              {item.detail ? <span className="block truncate text-[13px] text-slate-500">{item.detail}</span> : null}
+            </span>
+            <time dateTime={item.at.toISOString()} className="shrink-0 text-[13px] tabular-nums text-slate-500">{formatDate(item.at)}</time>
+          </>
+        );
+        return <li key={item.key}>{item.href ? <Link href={item.href} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-muted sm:px-6">{row}</Link> : <div className="flex items-center gap-3 px-5 py-3 sm:px-6">{row}</div>}</li>;
+      })}
+    </ol>
+  );
+}
+
+/** One line of a status panel: what it is, its state as a badge, and where to change it. */
+export function StatusRow({ label, children, href, action }: { label: string; children: React.ReactNode; href?: string; action?: string }) {
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-5 py-3 sm:px-6">
+      <span className="text-sm text-slate-700">{label}</span>
+      <span className="flex items-center gap-3">
+        {children}
+        {href && action ? <Link href={href} className="text-[13px] font-semibold text-brand hover:underline">{action}</Link> : null}
+      </span>
+    </li>
   );
 }

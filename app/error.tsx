@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon, buttonClass } from "@/components/ui";
 import { useEffect } from "react";
 
 // Shown when a page throws unexpectedly (for example, the database is unreachable).
@@ -11,17 +12,20 @@ export default function Error({ error, retry }: { error: Error & { digest?: stri
   }, [error]);
 
   return (
-    <main className="mx-auto max-w-xl px-6 py-24 text-center">
-      <p className="text-sm font-semibold uppercase tracking-wider text-rose-700">Something went wrong</p>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">We couldn&apos;t load this page</h1>
+    <main className="mx-auto max-w-xl px-5 py-16 sm:px-6 sm:py-24">
+      <div className="rounded-3xl border border-line bg-surface px-6 py-12 text-center shadow-card sm:px-10">
+      <span aria-hidden="true" className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-rose-600"><Icon name="alert" className="h-7 w-7" /></span>
+      <p className="mt-5 text-[13px] font-semibold text-rose-700">Something went wrong</p>
+      <h1 className="mt-2 text-[28px] font-bold leading-tight tracking-[-0.02em] text-slate-950">We couldn&apos;t load this page</h1>
       <p className="mt-3 leading-7 text-slate-600">Please try again in a moment. If the problem continues, contact support{error.digest ? ` and mention reference ${error.digest}` : ""}.</p>
       <div className="mt-6 flex justify-center gap-3">
-        <button type="button" onClick={() => retry()} className="inline-flex min-h-11 items-center rounded-lg bg-brand px-5 text-sm font-semibold text-white hover:bg-brand-strong">
+        <button type="button" onClick={() => retry()} className={buttonClass.primary}>
           Try again
         </button>
-        <Link href="/" className="inline-flex min-h-11 items-center rounded-lg border border-slate-200 bg-surface px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <Link href="/" className={buttonClass.secondary}>
           Go home
         </Link>
+      </div>
       </div>
     </main>
   );

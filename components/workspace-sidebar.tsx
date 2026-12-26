@@ -3,7 +3,7 @@
 import type { UserType } from "@prisma/client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { initials } from "@/lib/format";
+import type { SidebarPlan } from "@/lib/nav-badges";
 import { activeHref, groupNavigation, navigationFor, withBadges, type NavBadges } from "@/lib/navigation";
 
 const iconPaths: Record<string, React.ReactNode> = {
@@ -34,20 +34,18 @@ export function NavBadge({ count }: { count: number }) {
   );
 }
 
-const roleLabels: Partial<Record<UserType, string>> = { CANDIDATE: "Worker", EMPLOYER: "Employer", ADMIN: "Administrator" };
-
-export function WorkspaceSidebar({ userType, fullName, badges = {} }: { userType: UserType; fullName: string; badges?: NavBadges }) {
+export function WorkspaceSidebar({ userType, badges = {}, plan = null }: { userType: UserType; badges?: NavBadges; plan?: SidebarPlan | null }) {
   const pathname = usePathname();
   const items = withBadges(navigationFor(userType), badges);
   const current = activeHref(items, pathname);
 
   return (
-    <aside className="hidden w-64 shrink-0 border-r border-line bg-surface-muted lg:block print:hidden">
-      <div className="sticky top-[73px] flex h-[calc(100vh-73px)] flex-col px-4 py-7">
-        <nav aria-label="Workspace navigation" className="min-h-0 flex-1 space-y-7 overflow-y-auto">
+    <aside className="hidden w-[248px] shrink-0 border-r border-line bg-surface lg:block print:hidden">
+      <div className="sticky top-[73px] flex h-[calc(100vh-73px)] flex-col py-5 pl-3">
+        <nav aria-label="Workspace navigation" className="min-h-0 flex-1 space-y-5 overflow-y-auto pr-3">
           {groupNavigation(items).map((section, index) => (
             <div key={section.title ?? index}>
-              {section.title ? <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">{section.title}</p> : null}
+              {section.title ? <p className="mb-1.5 px-3 text-xs font-medium text-slate-500">{section.title}</p> : null}
               <ul className="space-y-1">
                 {section.items.map((item) => {
                   const active = current === item.href;
@@ -56,11 +54,11 @@ export function WorkspaceSidebar({ userType, fullName, badges = {} }: { userType
                       <Link
                         href={item.href}
                         aria-current={active ? "page" : undefined}
-                        className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition ${
-                          active ? "bg-brand font-semibold text-white" : "text-slate-600 hover:bg-surface-sunken hover:text-slate-950"
+                        className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition ${
+                          active ? "bg-brand-soft font-semibold text-brand after:absolute after:inset-y-2.5 after:right-1.5 after:w-[3px] after:rounded-full after:bg-brand" : "text-slate-700 hover:bg-brand-subtle hover:text-brand"
                         }`}
                       >
-                                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={`h-[17px] w-[17px] shrink-0 ${active ? "text-gold" : "text-slate-400"}`}>
+                                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={`h-[19px] w-[19px] shrink-0 ${active ? "text-brand" : "text-slate-500"}`}>
                           {iconPaths[item.icon]}
                         </svg>
                         <span className="min-w-0 flex-1">{item.label}</span>
@@ -74,13 +72,13 @@ export function WorkspaceSidebar({ userType, fullName, badges = {} }: { userType
           ))}
         </nav>
 
-        <div className="mt-4 flex items-center gap-3 rounded-xl bg-surface p-3 ring-1 ring-line/70">
-          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-ink">{initials(fullName)}</span>
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-slate-900">{fullName}</p>
-            <p className="text-xs text-slate-500">{roleLabels[userType] ?? "Legacy account"}</p>
+        {plan ? (
+          <div className="mr-3 mt-4 rounded-2xl border border-brand-soft-strong bg-brand-subtle p-4">
+            <p className="text-sm font-semibold text-slate-950">{plan.title}</p>
+            <p className="mt-0.5 text-[13px] leading-5 text-slate-600">{plan.detail}</p>
+            <Link href={plan.href} className={`mt-3 flex min-h-9 items-center justify-center rounded-lg px-3 text-[13px] font-semibold ${plan.active ? "bg-brand-deep text-white hover:bg-brand-strong" : "bg-brand text-white hover:bg-brand-strong"}`}>{plan.cta}</Link>
           </div>
-        </div>
+        ) : null}
       </div>
     </aside>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Pagination, pageParam } from "@/components/pagination";
-import { Badge, EmptyState, PageHeader, buttonClass, inputClass, labelClass } from "@/components/ui";
+import { Badge, Breadcrumb, EmptyState, Icon, PageHeader, buttonClass, filterBarClass, inputClass, labelClass, linkClass, tableClass, tableWrapClass, workspaceMain } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { VERIFICATION_KINDS, VERIFICATION_STATUSES, listVerificationRequests, verificationKindLabels, verificationStatusMeta } from "@/lib/services/verification";
@@ -16,9 +16,10 @@ export default async function AdminVerificationsPage(props: PageProps<"/admin/ve
   const result = await listVerificationRequests(user, { status, kind, page: pageParam(params.page) });
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 lg:py-14">
-      <PageHeader eyebrow="Administration" title="Verification requests" description="Each request is decided by a person. Approve only after you have done the check yourself: an uploaded document alone is not a verification." />
-      <form className="mb-6 grid gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <main className={`${workspaceMain} max-w-7xl`}>
+      <Breadcrumb items={[{ label: "Admin console", href: "/admin" }, { label: "Verification requests" }]} />
+      <PageHeader eyebrow="Trust and safety" title="Verification requests" description="Each request is decided by a person. Approve only after you have done the check yourself: an uploaded document alone is not a verification." />
+      <form className={`${filterBarClass} grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end`}>
         <label className="block">
           <span className={labelClass}>Status</span>
           <select name="status" defaultValue={status} className={inputClass}>
@@ -34,23 +35,26 @@ export default async function AdminVerificationsPage(props: PageProps<"/admin/ve
             {VERIFICATION_KINDS.map((item) => <option key={item} value={item}>{verificationKindLabels[item].name}</option>)}
           </select>
         </label>
-        <button type="submit" className={buttonClass.secondary}>Filter</button>
+        <div className="flex items-center gap-3">
+          <button type="submit" className={buttonClass.primary}>Filter</button>
+          {status || kind ? <Link href="/admin/verifications" className={linkClass}>Clear</Link> : null}
+        </div>
       </form>
       {result.items.length ? (
-        <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-surface-muted text-xs uppercase tracking-wider text-slate-500">
-              <tr><th scope="col" className="p-4">Member</th><th scope="col" className="p-4">Kind</th><th scope="col" className="p-4">Sent</th><th scope="col" className="p-4">Files</th><th scope="col" className="p-4">Status</th><th scope="col" className="p-4"><span className="sr-only">Open</span></th></tr>
+        <div className={tableWrapClass}>
+          <table className={`${tableClass} !min-w-[760px]`}>
+            <thead>
+              <tr><th scope="col">Member</th><th scope="col">Kind</th><th scope="col">Sent</th><th scope="col">Files</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Open</span></th></tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {result.items.map((item) => (
                 <tr key={item.id}>
-                  <td className="p-4"><span className="block font-semibold text-slate-900">{item.businessName ?? item.user.fullName}</span><span className="text-xs text-slate-500">{item.user.email} · {item.user.userType === "EMPLOYER" ? "Employer" : "Worker"}{item.user.status !== "ACTIVE" ? ` · ${item.user.status.toLowerCase()}` : ""}</span></td>
-                  <td className="p-4">{verificationKindLabels[item.kind].name}</td>
-                  <td className="p-4 text-slate-600">{formatDate(item.createdAt, true)}</td>
-                  <td className="p-4 tabular-nums text-slate-600">{item._count.documents}</td>
-                  <td className="p-4"><Badge tone={verificationStatusMeta[item.status].tone}>{verificationStatusMeta[item.status].label}</Badge></td>
-                  <td className="p-4 text-right"><Link href={`/admin/verifications/${item.id}`} className="font-semibold text-brand hover:underline">Review →</Link></td>
+                  <td><span className="block font-semibold text-slate-900">{item.businessName ?? item.user.fullName}</span><span className="text-[13px] text-slate-500">{item.user.email} · {item.user.userType === "EMPLOYER" ? "Employer" : "Worker"}{item.user.status !== "ACTIVE" ? ` · ${item.user.status.toLowerCase()}` : ""}</span></td>
+                  <td className="font-medium text-slate-900">{verificationKindLabels[item.kind].name}</td>
+                  <td className="whitespace-nowrap text-slate-600">{formatDate(item.createdAt, true)}</td>
+                  <td className="tabular-nums text-slate-600">{item._count.documents}</td>
+                  <td><Badge tone={verificationStatusMeta[item.status].tone}>{verificationStatusMeta[item.status].label}</Badge></td>
+                  <td className="text-right"><Link href={`/admin/verifications/${item.id}`} className={`${buttonClass.secondary} !min-h-9 !px-3.5 text-[13px]`}>Review<Icon name="arrow-right" className="h-3.5 w-3.5" /></Link></td>
                 </tr>
               ))}
             </tbody>

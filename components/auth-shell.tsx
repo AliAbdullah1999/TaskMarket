@@ -24,44 +24,36 @@ const pitches = {
   },
 } as const;
 
-/** Pakistan's landmarks, shown under the pitch. Decorative. */
+/** Pakistan's landmarks, drawn faintly along the foot of the navy panel. Decorative. */
 function Landmarks() {
+  const fade = "linear-gradient(to bottom, transparent, #000 35%, #000 70%, transparent), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent)";
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none mt-12 mix-blend-multiply"
-      // The photo fades out on every side, so it sits in the page background with no visible edge.
-      style={{
-        maskImage: "linear-gradient(to bottom, transparent, #000 30%, #000 68%, transparent), linear-gradient(to right, transparent, #000 14%, #000 86%, transparent)",
-        maskComposite: "intersect",
-        WebkitMaskImage: "linear-gradient(to bottom, transparent, #000 30%, #000 68%, transparent), linear-gradient(to right, transparent, #000 14%, #000 86%, transparent)",
-        WebkitMaskComposite: "source-in",
-      }}
-    >
-      <Image src="/images/auth-landmarks.jpg" alt="" width={287} height={148} priority className="h-auto w-full opacity-70 saturate-[0.35]" />
+    <div aria-hidden="true" className="pointer-events-none mt-10 mix-blend-luminosity" style={{ maskImage: fade, maskComposite: "intersect", WebkitMaskImage: fade, WebkitMaskComposite: "source-in" }}>
+      <Image src="/images/auth-landmarks.jpg" alt="" width={287} height={148} priority className="h-auto w-full opacity-35" />
     </div>
   );
 }
 
 /**
- * The frame for sign-up and log-in: the pitch on the left (desktop only), the form on the right.
+ * The frame for sign-up and log-in: the pitch on a deep navy panel on the left (desktop only),
+ * the form on the right.
  */
 export function AuthShell({ children, wide = false, audience = "employer" }: { children: React.ReactNode; wide?: boolean; audience?: keyof typeof pitches }) {
   const pitch = pitches[audience];
   return (
-    <main className="bg-linear-to-b from-surface via-background to-background">
-      <div className={`mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:px-6 lg:min-h-[calc(100vh-73px)] lg:items-center lg:gap-20 lg:py-16 ${wide ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : "lg:grid-cols-2"}`}>
-        <section className="hidden max-w-lg lg:block">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">{APP_NAME}</p>
-          <p className="mt-5 text-4xl font-semibold leading-[1.1] tracking-[-0.02em] text-slate-950 xl:text-5xl">{pitch.lead}.</p>
-          <p className="mt-6 text-lg leading-[1.6] text-slate-600">{pitch.intro}</p>
-          <ul className="mt-10 divide-y divide-line border-y border-line">
+    <main>
+      <div className={`mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:min-h-[calc(100vh-73px)] lg:items-center lg:gap-14 lg:py-12 ${wide ? "lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : "lg:grid-cols-2"}`}>
+        <section className="hidden rounded-3xl bg-brand-deep p-10 lg:block xl:p-12">
+          <p className="text-sm font-semibold text-accent">{APP_NAME} · Skills first. Connect directly.</p>
+          <p className="mt-4 text-[32px] font-semibold leading-[1.14] tracking-[-0.02em] text-white xl:text-[36px]">{pitch.lead}.</p>
+          <p className="mt-4 text-[17px] leading-[1.6] text-brand-soft-strong">{pitch.intro}</p>
+          <ul className="mt-8 space-y-5">
             {pitch.points.map((point) => (
-              <li key={point.title} className="flex items-start gap-4 py-5">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand"><Icon name={point.icon} className="h-5 w-5" /></span>
+              <li key={point.title} className="flex items-start gap-4">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand text-white"><Icon name={point.icon} className="h-5 w-5" /></span>
                 <span>
-                  <span className="block font-semibold text-slate-950">{point.title}</span>
-                  <span className="mt-1 block text-[15px] leading-6 text-slate-600">{point.body}</span>
+                  <span className="block font-semibold text-white">{point.title}</span>
+                  <span className="mt-0.5 block text-[15px] leading-6 text-brand-soft-strong">{point.body}</span>
                 </span>
               </li>
             ))}
@@ -77,8 +69,8 @@ export function AuthShell({ children, wide = false, audience = "employer" }: { c
 /** The card that holds an auth form, with its heading. */
 export function AuthCard({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl bg-surface p-7 shadow-raised ring-1 ring-line/70 sm:p-10">
-      <h1 className="text-3xl font-semibold tracking-tight text-slate-950">{title}</h1>
+    <div className="rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-9">
+      <h1 className="text-[27px] font-semibold leading-tight tracking-tight text-slate-950 sm:text-[30px]">{title}</h1>
       <p className="mt-2 leading-[1.6] text-slate-600">{subtitle}</p>
       {children}
     </div>
