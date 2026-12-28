@@ -53,7 +53,7 @@ export default function WorkersPage() {
               />
             </div>
           </div>
-          <PhotoFrame photo={PHOTOS.handshake} className="aspect-[16/11] rounded-3xl border border-line" />
+          <PhotoFrame photo={PHOTOS.electricianPanel} className="aspect-[16/11] rounded-3xl border border-line" />
         </div>
       </section>
 

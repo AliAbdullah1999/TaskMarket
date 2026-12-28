@@ -1,4 +1,4 @@
-# Connect HR — Implementation Report
+# HRMARKETPK — Implementation Report
 
 **Date:** 2026-11-17
 **Baseline:** commit `c2bb0e3`, plus the uncommitted UI refresh that was already in the working tree. That refresh is preserved.

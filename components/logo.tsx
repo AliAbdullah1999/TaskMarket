@@ -15,12 +15,16 @@ export function LogoMark({ className = "h-8 w-8", tone = "brand" }: { className?
   );
 }
 
-/** Symbol and wordmark side by side. The name comes from NEXT_PUBLIC_APP_NAME. */
-export function Logo({ tone = "brand", className = "" }: { tone?: "brand" | "white"; className?: string }) {
+/**
+ * The wordmark, with the symbol beside it unless `mark` is false. The site header and footer show
+ * the name alone. The name comes from NEXT_PUBLIC_APP_NAME.
+ */
+export function Logo({ tone = "brand", mark = true, className = "" }: { tone?: "brand" | "white"; mark?: boolean; className?: string }) {
+  const colour = tone === "white" ? "text-white" : "text-slate-950";
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <LogoMark tone={tone} />
-      <span className={`text-[17px] font-semibold tracking-[-0.01em] ${tone === "white" ? "text-white" : "text-slate-950"}`}>{APP_NAME}</span>
+      {mark ? <LogoMark tone={tone} /> : null}
+      <span className={mark ? `text-[17px] font-semibold tracking-[-0.01em] ${colour}` : `text-xl font-bold tracking-[-0.02em] ${colour}`}>{APP_NAME}</span>
     </span>
   );
 }

@@ -1,4 +1,4 @@
-# Connect HR — Deployment Guide
+# HRMARKETPK — Deployment Guide
 
 ## 1. Environment requirements
 
@@ -17,9 +17,9 @@
 | `SESSION_SECRET` | Yes | 32+ random bytes (hex). The app refuses to start in production without it. Rotating it signs everyone out. |
 | `APP_URL` | Yes | Public address of the site without a trailing slash, for example `https://connecthr.pk`. Used for links in emails, the sitemap and `robots.txt`, so it must also be set at build time. On Vercel the production domain is used if it is unset. |
 | `SMTP_USER`, `SMTP_PASS` | One email option is required | Send through a mailbox. For Gmail: the address and a Google app password (needs 2-Step Verification). About 500 emails a day; suitable for demos and early use. `SMTP_HOST` and `SMTP_PORT` default to Gmail. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | One email option is required | Send through Resend from a verified domain, for example `Connect HR <no-reply@connecthr.pk>`. Recommended for a public launch. If SMTP is also set, SMTP is used. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | One email option is required | Send through Resend from a verified domain, for example `HRMARKETPK <no-reply@connecthr.pk>`. Recommended for a public launch. If SMTP is also set, SMTP is used. |
 | `CRON_SECRET` | Yes | Random secret for `/api/cron/daily`. Vercel Cron sends it automatically. |
-| `NEXT_PUBLIC_APP_NAME` | No | Display name. Defaults to "Connect HR". |
+| `NEXT_PUBLIC_APP_NAME` | No | Display name. Defaults to "HRMARKETPK". |
 | `NEXT_PUBLIC_SUPPORT_EMAIL` | Yes | Contact address shown on the Terms and Privacy pages and in `security.txt`. |
 | `NEXT_PUBLIC_LEGAL_ENTITY` | Yes | Registered business name shown on the legal pages. |
 | `PAYMENT_INSTRUCTIONS` | Recommended | Shown on the membership page (bank account, JazzCash or Easypaisa details). |
@@ -53,7 +53,7 @@ Never commit `.env` or `.env.local`. Both are git-ignored.
    npx prisma migrate resolve --applied 0_init
    ```
 
-3. Apply the Connect HR migration:
+3. Apply the HRMARKETPK migration:
 
    ```bash
    npx prisma migrate deploy

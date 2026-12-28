@@ -1,4 +1,4 @@
-# Connect HR — Security Overview
+# HRMARKETPK — Security Overview
 
 **Last reviewed:** 2026-11-20
 

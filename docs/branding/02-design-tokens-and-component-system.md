@@ -1,8 +1,8 @@
-# 02 — Connect HR Design Tokens & Component System
+# 02 — HRMARKETPK Design Tokens & Component System
 
 This document defines the shared frontend visual system. Centralize tokens and reuse components. Do not create a parallel design system if equivalent foundations already exist.
 
-> **Palette changed on 26 December 2026.** The owner replaced the green palette below with **Connect HR — Corporate Blue**. The token names and their uses are unchanged; only the values differ. The values in force are in `app/globals.css`:
+> **Palette changed on 26 December 2026.** The owner replaced the green palette below with **HRMARKETPK — Corporate Blue**. The token names and their uses are unchanged; only the values differ. The values in force are in `app/globals.css`:
 >
 > | Use | Hex |
 > |---|---|

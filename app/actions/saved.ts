@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { type ActionState, runAction, text } from "@/lib/action-state";
 import { getCurrentUser } from "@/lib/auth";
+import { APP_NAME } from "@/lib/constants";
 import { createSavedSearch, deleteSavedSearch, unsubscribeSavedSearch, updateSavedSearch } from "@/lib/services/saved-searches";
 import { addWorkerNote, createFolder, deleteFolder, deleteWorkerNote, moveSavedWorker, removeSavedWorker, renameFolder, saveWorker } from "@/lib/services/saved-workers";
 
@@ -122,6 +123,6 @@ export async function unsubscribeSavedSearchAction(_prev: ActionState, formData:
   return runAction(async () => {
     await unsubscribeSavedSearch(text(formData, "token"));
     revalidatePath("/saved-searches");
-    return "Done. You will not get emails for this search any more. It still appears in your notifications inside Connect HR.";
+    return `Done. You will not get emails for this search any more. It still appears in your notifications inside ${APP_NAME}.`;
   });
 }

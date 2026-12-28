@@ -36,7 +36,7 @@ export default function AboutPage() {
         eyebrow={`About ${APP_NAME}`}
         title="Hiring by skill, with nobody in the middle."
         intro={`${APP_NAME} is a hiring tool for employers in Pakistan. Workers describe what they can do. Employers search those skills, choose a person and contact them directly.`}
-        image={PHOTOS.mechanic}
+        image={PHOTOS.welder}
       >
         <PrimaryLink href="/signup/employer">Find skilled workers</PrimaryLink>
         <SecondaryLink href="/how-it-works">See how it works</SecondaryLink>
@@ -61,7 +61,7 @@ export default function AboutPage() {
           <div className="grid grid-cols-2 gap-4">
             <PhotoFrame photo={PHOTOS.toolbelt} className="col-span-2 aspect-[16/9] rounded-3xl border border-line" />
             <PhotoFrame photo={PHOTOS.workbench} sizes="(min-width: 1024px) 270px, 50vw" />
-            <PhotoFrame photo={PHOTOS.officeDesk} sizes="(min-width: 1024px) 270px, 50vw" />
+            <PhotoFrame photo={PHOTOS.office} sizes="(min-width: 1024px) 270px, 50vw" />
           </div>
         </div>
       </section>

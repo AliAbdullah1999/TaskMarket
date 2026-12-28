@@ -2,6 +2,8 @@
  * Calendar entries for confirmed interviews: an .ics file and a Google Calendar link.
  * Pure functions with no database access, so emails and pages can both use them.
  */
+import { APP_NAME } from "@/lib/constants";
+
 export const interviewModeLabels: Record<string, string> = { VIDEO: "Video call", PHONE: "Phone call", IN_PERSON: "In person" };
 
 export type CalendarEvent = { id: string; title: string; description: string; location: string; start: Date; end: Date };
@@ -29,7 +31,7 @@ export function buildCalendarFile(event: CalendarEvent, now = new Date()) {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Connect HR//Interview//EN",
+    `PRODID:-//${APP_NAME}//Interview//EN`,
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
     `UID:interview-${event.id}@connect-hr`,

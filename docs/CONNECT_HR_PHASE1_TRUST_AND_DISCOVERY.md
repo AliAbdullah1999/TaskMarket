@@ -1,4 +1,4 @@
-# Connect HR: Phase 1, trust and discovery
+# HRMARKETPK: Phase 1, trust and discovery
 
 Added 26 December 2026. This document describes what Phase 1 added to the employer-only hiring tool, where each rule lives, and what still needs a decision or an outside service. It does not add a job board: there are still no job posts, applications or worker-to-employer contact.
 

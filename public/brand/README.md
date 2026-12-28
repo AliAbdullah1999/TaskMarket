@@ -1,4 +1,4 @@
-# Connect HR logo files
+# HRMARKETPK logo files
 
 | File | Use |
 |---|---|

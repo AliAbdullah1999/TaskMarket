@@ -34,7 +34,7 @@ export async function SiteHeader({ user, badges = {} }: { user: CurrentUser | nu
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur print:hidden">
       <div className={user ? "flex items-center justify-between gap-4 px-4 py-3.5 sm:px-6" : "mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-5 gap-y-3 px-5 py-3.5 sm:px-6 md:grid md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-4"}>
         <Link href={user ? "/dashboard" : "/"} className="flex items-center rounded-lg" aria-label={user ? `${APP_NAME} workspace` : `${APP_NAME} home`}>
-          <Logo />
+          <Logo mark={false} />
         </Link>
         <SiteNavigation
           links={links}
@@ -94,7 +94,7 @@ export function SiteFooter() {
 
         <div className="grid gap-10 py-12 lg:grid-cols-[1.3fr_repeat(3,1fr)]">
           <div>
-            <Link href="/" className="inline-flex rounded-lg" aria-label={`${APP_NAME} home`}><Logo tone="white" /></Link>
+            <Link href="/" className="inline-flex rounded-lg" aria-label={`${APP_NAME} home`}><Logo tone="white" mark={false} /></Link>
             <p className="mt-3 text-sm font-medium text-white">Skills first. Connect directly.</p>
             <p className="mt-2 max-w-xs text-sm leading-6 text-white/75">Helping employers across Pakistan find the right person for the job, by skill.</p>
             <ul className="mt-5 space-y-2 text-sm text-white/75">

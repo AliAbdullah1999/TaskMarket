@@ -19,16 +19,12 @@ export const PHOTOS = {
   mason: { src: "/images/trade-mason.jpg", alt: "A gloved hand loading a cement mixer", width: 960, height: 640 },
   tailor: { src: "/images/trade-tailor.jpg", alt: "A sewing machine with printed fabric and a measuring tape", width: 960, height: 1440 },
   cook: { src: "/images/trade-cook.jpg", alt: "A cook in whites at the pass of a restaurant kitchen", width: 960, height: 640 },
-  mechanic: { src: "/images/trade-mechanic.jpg", alt: "A mechanic working underneath a car in a garage", width: 960, height: 640 },
   toolbelt: { src: "/images/trade-toolbelt.jpg", alt: "A tradesman wearing a tool belt with a hammer on a building site", width: 960, height: 640 },
   workbench: { src: "/images/trade-workbench.jpg", alt: "A craftsman's hands at a workbench covered in tools", width: 960, height: 641 },
   siteTeam: { src: "/images/site-team.jpg", alt: "Two site workers in high-visibility vests going over a building plan", width: 960, height: 640 },
   siteSupervisor: { src: "/images/site-supervisor.jpg", alt: "A supervisor in a hard hat walking towards a house under construction with plans in hand", width: 960, height: 639 },
   office: { src: "/images/work-office.jpg", alt: "Hands writing in a ledger and using a desk calculator", width: 960, height: 640 },
   phone: { src: "/images/worker-phone.jpg", alt: "A man in a white shirt using a mobile phone", width: 960, height: 640 },
-  handshake: { src: "/images/home-candidates.jpg", alt: "A worker shaking hands with an employer", width: 1400, height: 788 },
-  officeDesk: { src: "/images/home-hero.jpg", alt: "A woman working at a laptop in an office", width: 1400, height: 788 },
-  team: { src: "/images/home-employers.jpg", alt: "A hiring team talking around a table with laptops", width: 1400, height: 933 },
 } as const satisfies Record<string, Photo>;
 
 /**

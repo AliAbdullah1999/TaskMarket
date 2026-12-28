@@ -1,4 +1,4 @@
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Connect HR";
+export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "HRMARKETPK";
 
 /** Yearly plan prices in PKR. */
 export const PLAN_PRICES = {

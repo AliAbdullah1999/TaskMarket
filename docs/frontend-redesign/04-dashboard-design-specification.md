@@ -1,4 +1,4 @@
-# 04 — Connect HR Dashboard Design Specification
+# 04 — HRMARKETPK Dashboard Design Specification
 
 The current dashboards are considered visually basic. The redesign must be a substantial information-architecture and layout improvement, not merely a colour and border refresh.
 

@@ -1,4 +1,4 @@
-# Connect HR — Implementation Audit (Phase 1)
+# HRMARKETPK — Implementation Audit (Phase 1)
 
 **Audit date:** 2026-11-17
 **Scope:** the full repository at commit `c2bb0e3` plus the uncommitted working-tree changes present at the start of the audit (UI refresh of 20 files and three new components).
@@ -17,7 +17,7 @@ Status key: **COMPLETE** (implemented and correct on review) · **PARTIAL** · *
 | Data access | Server components query Prisma directly. Mutations go through `"use server"` actions that return `ActionState` via `runAction`. |
 | Migrations | **None.** The schema has been applied with `prisma db push`. There is no migration history. |
 | Env | `DATABASE_URL`, `SESSION_SECRET` (required in production), `ADDRESS_ENCRYPTION_KEY` and `CRON_SECRET` (legacy only), `NEXT_PUBLIC_APP_NAME`. The Prisma CLI reads `.env`, but the README tells users to create `.env.local`, so `npm run prisma:push` fails with an empty `.env`. |
-| Branding | The default app name is "CareerMarket PK". The product is Connect HR. |
+| Branding | The default app name is "CareerMarket PK". The product is HRMARKETPK. |
 | Local DB | `TaskMaster` holds 12 users (mostly legacy CUSTOMER/TASKER/BUSINESS), 2 employer profiles, 2 subscriptions, 5 legacy tasks and 0 jobs. It must be preserved. |
 | Deployment config | No deployment config is checked in. `next.config.ts` is empty. |
 

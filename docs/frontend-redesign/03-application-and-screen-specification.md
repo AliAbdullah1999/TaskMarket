@@ -1,8 +1,8 @@
-# 03 — Connect HR Application & Screen Redesign Specification
+# 03 — HRMARKETPK Application & Screen Redesign Specification
 
 ## 1. Product definition
 
-Connect HR is a Pakistan-oriented worker directory and paid contact marketplace.
+HRMARKETPK is a Pakistan-oriented worker directory and paid contact marketplace.
 
 Primary workflow:
 
@@ -59,7 +59,7 @@ Secondary CTA: **Create a free worker profile**
 
 Recommended sections:
 1. Hero and primary actions.
-2. How Connect HR works.
+2. How HRMARKETPK works.
 3. Employer benefits.
 4. Worker benefits.
 5. Professional categories.
@@ -69,7 +69,7 @@ Recommended sections:
 9. Final CTA.
 10. Footer.
 
-Use actual product UI previews or illustrative visuals. Do not present Connect HR as a job-listing board.
+Use actual product UI previews or illustrative visuals. Do not present HRMARKETPK as a job-listing board.
 
 ### How it works
 

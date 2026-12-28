@@ -1,6 +1,6 @@
-# 01 — Connect HR Brand Identity & Visual Direction
+# 01 — HRMARKETPK Brand Identity & Visual Direction
 
-**Product:** Connect HR  
+**Product:** HRMARKETPK  
 **Market:** Pakistan  
 **Product category:** Worker directory and paid contact marketplace  
 **Approved direction:** Corporate, light, professional and approachable  
@@ -8,9 +8,9 @@
 
 ## 1. Product and brand positioning
 
-Connect HR helps employers discover skilled workers and professionals across Pakistan. Workers create professional profiles and control their visibility. Employers search by trade, skills, city, experience and work category, review public professional information, and pay to unlock a worker's identity, contact details and CV.
+HRMARKETPK helps employers discover skilled workers and professionals across Pakistan. Workers create professional profiles and control their visibility. Employers search by trade, skills, city, experience and work category, review public professional information, and pay to unlock a worker's identity, contact details and CV.
 
-Connect HR facilitates discovery and contact. Employment arrangements, wages and hiring decisions are made directly between employers and workers.
+HRMARKETPK facilitates discovery and contact. Employment arrangements, wages and hiring decisions are made directly between employers and workers.
 
 The product must not be presented as a public job board, staffing agency, employer of record, payroll provider or verified-worker marketplace.
 
@@ -101,7 +101,7 @@ Do not claim:
 - Workers are identity-verified.
 - Skills, qualifications or employment history are verified.
 - Hiring or employment is guaranteed.
-- Connect HR negotiates wages or employment terms.
+- HRMARKETPK negotiates wages or employment terms.
 - The platform guarantees worker quality or availability.
 
 ## 6. Photography and imagery
@@ -110,7 +110,7 @@ Use authentic, professional, locally relevant workplace photography, including e
 
 Photography should have natural lighting, realistic environments, consistent quality and restrained colour grading. Avoid heavy green overlays, artificial handshake imagery, unrealistic equipment and generic foreign corporate stock imagery as the primary identity.
 
-Photographs are illustrative unless explicitly sourced as actual platform content. Never imply that a pictured person is a verified Connect HR member.
+Photographs are illustrative unless explicitly sourced as actual platform content. Never imply that a pictured person is a verified HRMARKETPK member.
 
 ## 7. Brand consistency
 

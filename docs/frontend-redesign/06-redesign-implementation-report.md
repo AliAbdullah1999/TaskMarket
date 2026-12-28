@@ -8,7 +8,7 @@ Date: 26 December 2026. Branch: `phase1-trust-and-redesign`. Documents 01 to 05 
 The owner changed the direction three times during the work, and the last one stands:
 
 1. Branding documents: green palette.
-2. "Connect HR — Corporate Blue" palette image.
+2. "HRMARKETPK — Corporate Blue" palette image.
 3. A reference mockup of the home page and the three dashboards, with the instruction to redesign every
    page to that level. The mockup uses a clearer blue than the Corporate Blue image, so the tokens follow
    the mockup.

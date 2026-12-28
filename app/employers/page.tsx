@@ -50,7 +50,7 @@ export default function EmployersPage() {
             { photo: PHOTOS.welder, label: "Welders" },
             { photo: PHOTOS.mason, label: "Masons" },
             { photo: PHOTOS.cook, label: "Cooks" },
-            { photo: PHOTOS.mechanic, label: "Mechanics" },
+            { photo: PHOTOS.tailor, label: "Tailors" },
             { photo: PHOTOS.office, label: "Accountants" },
           ]}
         />
@@ -81,7 +81,7 @@ export default function EmployersPage() {
               See each step on <Link href="/how-it-works#employers" className="font-semibold text-brand hover:underline">How it works</Link>, or read the <Link href="/faq#employers" className="font-semibold text-brand hover:underline">employer questions</Link>.
             </p>
           </div>
-          <PhotoFrame photo={PHOTOS.team} className="aspect-[4/3] rounded-3xl border border-line" />
+          <PhotoFrame photo={PHOTOS.siteTeam} className="aspect-[4/3] rounded-3xl border border-line" />
         </div>
       </section>
     </main>
