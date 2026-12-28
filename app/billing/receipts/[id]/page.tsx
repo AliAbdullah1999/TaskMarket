@@ -29,7 +29,7 @@ export default async function ReceiptPage(props: { params: Promise<{ id: string 
       <article data-receipt={receipt.number} className="rounded-xl border border-line bg-surface shadow-card p-6 shadow-xs sm:p-10 print:rounded-none print:border-0 print:shadow-none">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-line pb-6">
           <div>
-            <Logo />
+            <Logo mark={false} />
             {LEGAL_ENTITY !== APP_NAME ? <p className="mt-1 text-sm text-slate-600">{LEGAL_ENTITY}</p> : null}
             {SUPPORT_EMAIL ? <p className="mt-1 text-sm text-slate-600">{SUPPORT_EMAIL}</p> : null}
           </div>
